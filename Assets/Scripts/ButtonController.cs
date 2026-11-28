@@ -54,12 +54,13 @@ public class ButtonController : MonoBehaviour
             }
 
             bool isCompanionActive = battleManager.activePlayer is Companion;
+            bool canPlan = battleManager.CanPlanAction(battleManager.activePlayer);
 
             if (companionSkillSelectionPanel != null)
-                companionSkillSelectionPanel.SetActive(isCompanionActive);
+                companionSkillSelectionPanel.SetActive(isCompanionActive && canPlan);
 
             if (skillSelectionPanel != null)
-                skillSelectionPanel.SetActive(!isCompanionActive);
+                skillSelectionPanel.SetActive(!isCompanionActive && canPlan);
         }
         foreach (var pair in buttonSkills)
         {
@@ -111,7 +112,6 @@ public class ButtonController : MonoBehaviour
 
         activeCompanion.InitializeSkillsBasedOnLevel();
         activeCompanion.ValidateEquippedSkills();
-        activeCompanion.SaveCharacterData();
 
         Debug.Log($"Populating skills for {activeCompanion.heroID}. Level: {activeCompanion.heroLevel}");
         Debug.Log($"Equipped skills: {string.Join(", ", activeCompanion.characterData.equippedSkills)}");

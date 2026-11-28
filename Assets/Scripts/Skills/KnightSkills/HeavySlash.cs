@@ -24,7 +24,7 @@ public class HeavySlash : Skill
         requiresMovement = true;
         skillExecutionComplete = false;
 
-        iconImage = LoadIconImage("Sprites/SkillIcons/Knight/Knight_Icon_Slash");
+        iconImage = LoadIconImage("SkillIcons/Icon4");
 
         // Higher than Slash because this is one single hit.
         // With Knight ATK 5, this previews around 8-9 damage before defense.
@@ -111,7 +111,7 @@ public class HeavySlash : Skill
         // Wait for HeavySlashRelease animation event to call Character.AnimationEnded().
         if (user.animator != null)
         {
-            yield return new WaitUntil(() => user.isAnimationDone);
+            yield return TimingManager.Instance.WaitForAnimationEnd(user);
         }
         else
         {

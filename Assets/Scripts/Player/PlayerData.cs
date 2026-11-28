@@ -1,248 +1,222 @@
 using System;
-using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using StepQuest.Adventure;
 
 public class PlayerData : MonoBehaviour
 {
-    private static PlayerData _instance;
-    public static PlayerData Instance => _instance;
+    private const string StepSaveKey = "StepQuest.Steps.v1";
+    public static PlayerData Instance { get; private set; }
 
     public int level;
     public int exp;
-    public long totalCopper;          // all currency in copper
-    public int inGameSteps;           // steps the player can spend
-    public int baselineSteps;         // last‐seen cumulative sensor total
-    public int currentSensorTotal;    // running live total
+    public long totalCopper;
     public int currentStageIndex;
-    public bool firstTimeLogin = true;
+    [Min(0.25f)] public float updateInterval = 1f;
 
-    private StepCounterController stepCounterController;
-    private Building[] buildings;
-    private Coroutine stepCoroutine;
-    public float updateInterval = 1f; // seconds between live checks
-    private int newSteps;             // steps since last live check
-    private int newSensorTotal;       // fresh sensor total each tick
+    private StepLedger steps;
+    private StepCounterController stepCounter;
+    private long savedGold;
+    public int inGameSteps => steps.bank;
+    public long LifetimeSteps => steps.earned;
+    public FarmAssignment ActiveFarm => steps.farm;
+    public IdleFarmLedger IdleFarms => steps.idleFarms;
+    public CreatureLedger Creatures => steps.creatures;
+    public DungeonRun ActiveDungeon => steps.dungeon;
+
+    // Walking progress and bank refreshes have separate signals. Spending never advances walking goals.
+    public static event Action<int> OnStepsAdded;
+    public static event Action OnStepBalanceChanged;
+    public static event Action OnGoldBalanceChanged;
 
     private void Awake()
-{
-    if (_instance == null)
     {
-        _instance = this;
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
         DontDestroyOnLoad(gameObject);
-
-        InitializeStepCounter();
         LoadPlayerData();
-        buildings = FindObjectsOfType<Building>();
+    }
 
-        if (firstTimeLogin)
+    private IEnumerator Start()
+    {
+        if (Instance != this) yield break;
+        stepCounter = GetComponent<StepCounterController>();
+        if (stepCounter == null) stepCounter = StepCounterController.Instance;
+        var delay = new WaitForSecondsRealtime(Mathf.Max(0.25f, updateInterval));
+        while (true)
         {
-            HandleFirstLogin();
-        }
-        else
-        {
-            // 1) grab fresh cumulative total
-            int totalSensorSteps = stepCounterController.GetTotalSteps();
-
-            // 2) compute “offline” delta with reset-detection
-            int offlineSteps;
-            if (totalSensorSteps >= baselineSteps)
-            {
-                // normal case: just diff
-                offlineSteps = totalSensorSteps - baselineSteps;
-            }
-            else
-            {
-                // sensor reset detected: credit everything since boot
-                offlineSteps = totalSensorSteps;
-            }
-
-            if (offlineSteps > 0)
-            {
-                inGameSteps += offlineSteps;
-
-                // ─── CLAMP to TownCore step cap ─────────────────────────────
-                int cap = GetCurrentStepCap();
-                if (inGameSteps > cap)
-                    inGameSteps = cap;
-                // ───────────────────────────────────────────────────────────
-
-                currentSensorTotal = totalSensorSteps;
-                baselineSteps = totalSensorSteps;
-                SavePlayerData();
-                OnStepsAdded?.Invoke(offlineSteps);
-
-                // immediately produce resources for each building
-                foreach (var b in buildings)
-                    if (b.IsProducing())
-                        b.AccumulateProduction(offlineSteps);
-            }
-
-            // 3) now start live updates
-            stepCoroutine = StartCoroutine(RunStepRelatedFunctions());
+            SyncWalkingSteps();
+            yield return delay;
         }
     }
-    else
+
+    public bool SyncWalkingSteps()
     {
-        Destroy(gameObject);
+        if (stepCounter == null || !stepCounter.TryRead(out int total, out int boot)) return false;
+        if (steps.AcceptReading(total, boot, out int earned))
+        {
+            SavePlayerData();
+            PublishWalkingCredit(earned);
+        }
+        return true;
     }
-}
 
-
-    // Persist on pause/quit so baselineSteps is always up-to-date
-    private void OnApplicationPause(bool pauseStatus)
+    private void OnApplicationPause(bool paused)
     {
-        if (pauseStatus) SavePlayerData();
+        if (Instance != this) return;
+        SyncWalkingSteps();
+        if (paused) SavePlayerData();
     }
 
     private void OnApplicationQuit()
     {
+        if (Instance != this) return;
+        SyncWalkingSteps();
         SavePlayerData();
     }
 
-    private IEnumerator RunStepRelatedFunctions()
+    private void OnDestroy()
     {
-        while (true)
-        {
-            UpdateSteps();
-            yield return new WaitForSeconds(updateInterval);
-        }
+        if (Instance == this) Instance = null;
     }
 
-    private void InitializeStepCounter()
+    private void PublishWalkingCredit(int earned)
     {
-        stepCounterController = StepCounterController.Instance;
-        if (stepCounterController == null)
-            Debug.LogError("StepCounterController not found in the scene!");
-    }
-
-    private void HandleFirstLogin()
-    {
-        firstTimeLogin = false;
-        PlayerPrefs.SetInt("FirstTimeLogin", 0);
-
-        baselineSteps      = stepCounterController.GetTotalSteps();
-        currentSensorTotal = baselineSteps;
-        inGameSteps        = 0;
-        SavePlayerData();
-
-        Debug.Log("First time login handled, step data initialized.");
-        stepCoroutine = StartCoroutine(RunStepRelatedFunctions());
-    }
-
-    public static event Action<int> OnStepsAdded;
-
-    public int GetCurrentStepCap()
-    {
-        if (TownCore.Instance == null)
-        {
-            // If TownCore hasn’t initialized yet, fall back to a default (level 1 cap):
-            return 1000;
-        }
-        return TownCore.Instance.GetCurrentStepCap();
-    }
-
-    private void UpdateSteps()
-    {
-        newSensorTotal = stepCounterController.GetTotalSteps();
-        newSteps = newSensorTotal - currentSensorTotal;
-
-        if (newSteps > 0)
-        {
-            inGameSteps += newSteps;
-
-            // ─── CLAMP to **TownCore** cap ─────────────────────────────────────────
-            int cap = GetCurrentStepCap();
-            if (inGameSteps > cap)
-                inGameSteps = cap;
-            // ───────────────────────────────────────────────────────────────────────
-
-            currentSensorTotal = newSensorTotal;
-
-            OnStepsAdded?.Invoke(newSteps);
-
-            foreach (Building building in buildings)
-            {
-                if (building.IsProducing())
-                    building.AccumulateProduction(newSteps);
-            }
-
-            SavePlayerData();
-        }
+        if (earned <= 0) return;
+        OnStepsAdded?.Invoke(earned);
+        OnStepBalanceChanged?.Invoke();
     }
 
     public void SavePlayerData()
     {
         PlayerPrefs.SetInt("PlayerLevel", level);
         PlayerPrefs.SetString("PlayerTotalCopper", totalCopper.ToString());
-        PlayerPrefs.SetInt("InGameSteps", inGameSteps);
-        PlayerPrefs.SetInt("BaselineSteps", baselineSteps);
-        PlayerPrefs.SetInt("CurrentSensorTotal", currentSensorTotal);
-        Debug.Log("Player data saved.");
+        PlayerPrefs.SetString(StepSaveKey, JsonUtility.ToJson(steps));
         PlayerPrefs.Save();
+        if (savedGold == totalCopper) return;
+        savedGold = totalCopper;
+        OnGoldBalanceChanged?.Invoke();
     }
 
     public void LoadPlayerData()
     {
         level = PlayerPrefs.GetInt("PlayerLevel", 1);
+        long.TryParse(PlayerPrefs.GetString("PlayerTotalCopper", "0"), out totalCopper);
+        savedGold = totalCopper;
 
-        if (!long.TryParse(PlayerPrefs.GetString("PlayerTotalCopper", "0"), out totalCopper))
-            totalCopper = 0;
+        try
+        {
+            steps = JsonUtility.FromJson<StepLedger>(PlayerPrefs.GetString(StepSaveKey, ""));
+        }
+        catch (ArgumentException)
+        {
+            Debug.LogError("The step record could not be read. Recovering the legacy step balance.");
+            steps = null;
+        }
 
-        inGameSteps        = PlayerPrefs.GetInt("InGameSteps", 0);
-        baselineSteps      = PlayerPrefs.GetInt("BaselineSteps", 0);
-        currentSensorTotal = PlayerPrefs.GetInt("CurrentSensorTotal", baselineSteps);
-
-        Debug.Log("Player data loaded.");
+        if (steps == null)
+        {
+            int legacyCursor = PlayerPrefs.GetInt("CurrentSensorTotal", PlayerPrefs.GetInt("BaselineSteps", 0));
+            steps = StepLedger.FromLegacy(PlayerPrefs.GetInt("InGameSteps", 0), legacyCursor,
+                Application.platform == RuntimePlatform.Android);
+        }
+        if (string.IsNullOrEmpty(steps.farm?.id)) steps.farm = null;
+        steps.idleFarms ??= new IdleFarmLedger();
+        steps.idleFarms.assignments ??= new();
+        steps.idleFarms.carried ??= new();
+        if (string.IsNullOrEmpty(steps.dungeon?.id)) steps.dungeon = null;
+        steps.creatures ??= new CreatureLedger();
+        steps.creatures.species ??= new();
     }
 
-    public bool UseSteps(int amountToUse)
-{
-    if (amountToUse > 0 && inGameSteps >= amountToUse)
+    public bool UseSteps(int amount)
     {
-        inGameSteps -= amountToUse;
+        if (!steps.TrySpend(amount)) return false;
         SavePlayerData();
-
-        // Positive = gained, negative = spent.
-        OnStepsAdded?.Invoke(-amountToUse);
-
+        OnStepBalanceChanged?.Invoke();
         return true;
     }
-    return false;
-}
 
-public void AddCopper(long amount)
-{
-    if (amount <= 0)
-        return;
+    internal bool TryStartFarm(FarmAssignment assignment)
+    {
+        if (!steps.TryStartFarm(assignment)) return false;
+        // Keep the assignment and its upfront charge in the same step save.
+        SavePlayerData();
+        OnStepBalanceChanged?.Invoke();
+        return true;
+    }
 
-    totalCopper += amount;
-    SavePlayerData();
+    internal void ClearFarm(string id)
+    {
+        if (steps.ClearFarm(id)) SavePlayerData();
+    }
 
-    Debug.Log($"Added {amount} gold. Total is now {totalCopper}");
-}
+    internal bool TryTameCreature(CreatureDefinition creature)
+    {
+        if (!steps.TryTameCreature(creature.speciesId, creature.familiarityRequired, creature.tamingSteps)) return false;
+        SavePlayerData();
+        OnStepBalanceChanged?.Invoke();
+        return true;
+    }
 
-public void ResetSteps()
-{
-    inGameSteps = 0;
-    SavePlayerData();
-    Debug.Log("In-game steps have been reset to 0.");
-}
+    internal bool SelectCreature(string id)
+    {
+        if (!Creatures.Select(id, LifetimeSteps)) return false;
+        SavePlayerData();
+        return true;
+    }
 
-   
+    internal bool TryStartDungeon(DungeonRun run, int stepCost)
+    {
+        if (!steps.TryStartDungeon(run, stepCost)) return false;
+        SavePlayerData();
+        OnStepBalanceChanged?.Invoke();
+        return true;
+    }
+
+    internal bool ClearDungeon(string id)
+    {
+        if (!steps.ClearDungeon(id)) return false;
+        SavePlayerData();
+        return true;
+    }
+
+    internal void ApplyDungeonResult(string id, int encounterIndex, bool cleared, List<DungeonVitals> checkpoint)
+    {
+        var run = ActiveDungeon;
+        if (run == null || run.id != id || run.encounterIndex != encounterIndex) return;
+        if (cleared) steps.ClearDungeon(id);
+        else run.TryAdvance(encounterIndex, checkpoint);
+    }
+
+    public void AddCopper(long amount)
+    {
+        if (amount <= 0) return;
+        totalCopper += amount;
+        SavePlayerData();
+    }
+
+    // Called by the legacy explicit save reset tools.
+    public void ResetSteps()
+    {
+        steps = new StepLedger();
+        SavePlayerData();
+        OnStepBalanceChanged?.Invoke();
+    }
 
 #if UNITY_EDITOR
-    // Editor-only simulation of steps
     public void DebugAddSteps(int amount)
     {
         if (amount <= 0) return;
-        inGameSteps += amount;
-        currentSensorTotal += amount;
-        OnStepsAdded?.Invoke(amount);
-        foreach (var b in buildings)
-            if (b != null && b.IsProducing())
-                b.AccumulateProduction(amount);
+        steps.Credit(amount);
         SavePlayerData();
-        Debug.Log($"[PlayerData] DEBUG added {amount} steps");
+        PublishWalkingCredit(amount);
     }
 #endif
 }

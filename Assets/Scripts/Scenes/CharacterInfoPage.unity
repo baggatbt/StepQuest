@@ -1017,7 +1017,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &26817936
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9126,7 +9126,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &145283267
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13501,7 +13501,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &221542875
 Transform:
   m_ObjectHideFlags: 0
@@ -16889,7 +16889,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &288094215
 RectTransform:
   m_ObjectHideFlags: 0
@@ -45636,7 +45636,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &509646726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45942,7 +45942,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &515616104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54631,7 +54631,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &698890313
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56486,7 +56486,7 @@ MonoBehaviour:
     isBossBattle: 0
     stepCost: 100
     stageBattleConfig:
-      poolName: Forest
+      poolName: TestGoblin
       maxEnemiesToSpawn: 1
       levelOfEnemies: 1
       stage: {fileID: 0}
@@ -56556,6 +56556,114 @@ MonoBehaviour:
       stage: {fileID: 0}
       currentParty: []
     connectedStageIDs: []
+  - stageID: hunt.mushroom
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestMushroom
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 2
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: hunt.briar
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestGoblin
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 5
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: hunt.meadow
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestSlime
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 5
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: hunt.hollow
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestMushroom
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 6
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: ruins.guard
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestMushroom
+      maxEnemiesToSpawn: 2
+      levelOfEnemies: 5
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: ruins.boss
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 1
+    stepCost: 0
+    stageBattleConfig:
+      poolName: RuinsBoss
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 6
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: elite.briar
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestGoblin
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 8
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: watchtower.patrol
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 0
+    stepCost: 0
+    stageBattleConfig:
+      poolName: TestGoblin
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 3
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
+  - stageID: watchtower.boss
+    battleSceneName: TestPortraitBattle
+    isUnlocked: 0
+    isBossBattle: 1
+    stepCost: 0
+    stageBattleConfig:
+      poolName: WatchtowerBoss
+      maxEnemiesToSpawn: 1
+      levelOfEnemies: 5
+      stage: {fileID: 0}
+      currentParty: []
+    connectedStageIDs: []
   currentPartyHeroIDs: []
   currentStage:
     stageID: 
@@ -56593,6 +56701,7 @@ MonoBehaviour:
   allItemsMasterList:
   - {fileID: 11400000, guid: 12a9ba489cc5c5d4e8b0cc4d0ac36d49, type: 2}
   - {fileID: 11400000, guid: 0e099d02a41705243bc8943faa3bebb5, type: 2}
+  - {fileID: 11400000, guid: a0977224c5964872b4c3439a2a0f2506, type: 2}
   - {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
   - {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
   - {fileID: 11400000, guid: 8a898d5c1a896624cab1da5f9eab7129, type: 2}
@@ -56601,11 +56710,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f2a3910725cc1be4f83db3fc01ccc8f6, type: 2}
   - {fileID: 11400000, guid: 05a0a3e6316fc9f4aad171bae4b10dfc, type: 2}
   - {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+  - {fileID: 11400000, guid: 86a877edecbb4ca2bc7e45cc66600286, type: 2}
+  - {fileID: 11400000, guid: cd934a24bdef4b5f82ff54b4696139ff, type: 2}
+  - {fileID: 11400000, guid: 056272e8cc8a42a782a69de03afad637, type: 2}
+  - {fileID: 11400000, guid: 05727c438c344a45918a68d0b5a3a71a, type: 2}
+  - {fileID: 11400000, guid: 758ea98d1f4841469562f8e5847c1ff9, type: 2}
   itemList:
   - {fileID: 11400000, guid: 12a9ba489cc5c5d4e8b0cc4d0ac36d49, type: 2}
   currentParty: []
   inventorySlots: []
-  maxInventorySlots: 4
+  maxInventorySlots: 24
   currentStageIndex: 0
   companions: []
   knight: {fileID: 0}
@@ -56652,7 +56766,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 728042705}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4a122b68345db534e8831d2dc8b20299, type: 3}
   m_Name: 
@@ -64704,7 +64818,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &894127516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85413,11 +85527,7 @@ MonoBehaviour:
   level: 0
   exp: 0
   totalCopper: 0
-  inGameSteps: 12
-  baselineSteps: 0
-  currentSensorTotal: 0
   currentStageIndex: 0
-  firstTimeLogin: 0
   updateInterval: 1
 --- !u!4 &937494370
 Transform:
@@ -85453,7 +85563,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 937494368}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d3c7611fa30483c48be6dff2e33e9f3f, type: 3}
   m_Name: 
@@ -85465,7 +85575,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 937494368}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 605a9049b07101e43b98cbd04f41108b, type: 3}
   m_Name: 
@@ -87577,11 +87687,13 @@ MonoBehaviour:
   nodePanelTemplate: {fileID: 1091708939}
   buttonTemplate: {fileID: 1799933555}
   townHub: {fileID: 11400000, guid: 4dab4da99539acf4faa519414bce0342, type: 2}
-  randomBattleButton: {fileID: 1102032195}
-  heroesBuilding: {fileID: 2078759554}
+  rareCraftSound: {fileID: 8300000, guid: 1ca09589908348d44b91714a134c3625, type: 3}
+  villageGateButton: {fileID: 1102032195}
+  guildBuilding: {fileID: 2078759554}
   equipmentBuilding: {fileID: 919024896}
-  innBuilding: {fileID: 1823571867}
-  travelBuilding: {fileID: 517171017}
+  heroesBuilding: {fileID: 517171017}
+  trainingBuilding: {fileID: 1823571867}
+  creatureBuilding: {fileID: 1770946114}
   townOverlays:
   - {fileID: 2127235053}
   - {fileID: 80894170}
@@ -88194,7 +88306,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1001177196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -139459,7 +139571,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1274183887}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9759f6ebf69ffc44ba185a4c88ae1206, type: 3}
   m_Name: 
@@ -139544,7 +139656,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1274183887}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d3c7611fa30483c48be6dff2e33e9f3f, type: 3}
   m_Name: 
@@ -139556,7 +139668,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1274183887}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2dedc1263bee09e428eba7c5479442c6, type: 3}
   m_Name: 
@@ -142393,7 +142505,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1323674477
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144949,8 +145061,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -11.205017, y: 0.005126953}
-  m_SizeDelta: {x: 0.7, y: -0.054199}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1368036760
 MonoBehaviour:
@@ -147232,8 +147344,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 2.7731934, y: -0.00048828125}
-  m_SizeDelta: {x: 15.54, y: 0.004638672}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &1400189893
 CanvasGroup:
@@ -150275,7 +150387,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1469430083
 RectTransform:
   m_ObjectHideFlags: 0
@@ -150577,7 +150689,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1475334464
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -152240,7 +152352,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1516799508
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -158394,7 +158506,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1655150982
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159493,7 +159605,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1695980744
 Transform:
   m_ObjectHideFlags: 0
@@ -162009,7 +162121,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1739596799
 RectTransform:
   m_ObjectHideFlags: 0
@@ -163611,7 +163723,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1770946113
 RectTransform:
   m_ObjectHideFlags: 0
@@ -166646,7 +166758,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1818979625
 RectTransform:
   m_ObjectHideFlags: 0
@@ -166745,8 +166857,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f02eb028b8792146b14c22000e51c89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentCraftingManager
+  settings: {fileID: 11400000, guid: 6bc2e31dcea243ebaa39c01f2fcc2501, type: 2}
   availableRecipes:
   - {fileID: 11400000, guid: 3722d0d23c87f844b9ac8b2e4f4ecd77, type: 2}
+  - {fileID: 11400000, guid: d67baee779334836a010d0f56f716b06, type: 2}
+  - {fileID: 11400000, guid: 9f0e6ca813a9483497f84de439f13c39, type: 2}
+  - {fileID: 11400000, guid: 0da399502d5f40438f82cee72b1248a0, type: 2}
+  - {fileID: 11400000, guid: 21527e5fa4f9486c9458e44d33d6245c, type: 2}
+  - {fileID: 11400000, guid: 52c76f7e659847fda7ff4a47361f9464, type: 2}
+  - {fileID: 11400000, guid: d3c426cf48ee4c46859ff34d330f46d4, type: 2}
 --- !u!1 &1822562727
 GameObject:
   m_ObjectHideFlags: 0
@@ -166903,7 +167022,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1823571866
 RectTransform:
   m_ObjectHideFlags: 0
@@ -174001,7 +174120,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1953339750
 RectTransform:
   m_ObjectHideFlags: 0

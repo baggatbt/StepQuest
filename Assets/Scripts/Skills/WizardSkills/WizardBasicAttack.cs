@@ -7,8 +7,10 @@ public class WizardBasicAttack : Skill
     private int numberOfAttacks;
     public WizardBasicAttack()
     {
-        skillName = "Bonk";
-        description = "A test bonk for testing bonking";
+        skillName = "Staff Strike";
+        description = "Time a strike with the Wizard’s staff.";
+        Type = SkillType.WizardBasicAttack;
+        iconImage = LoadIconImage("SkillIcons/attack1");
         energyCost = 0; 
         energyGain = 1;
         skillLevel = 1; 
@@ -41,16 +43,11 @@ public class WizardBasicAttack : Skill
              
 
              HandleTimingResultForPlayerAttack(user, target, result, baseDamage);
-             AudioManager.instance.PlaySlashSound();
-             Debug.Log("Timing for player attack has been handled waiting for animations");
-             //Wait until the timing event happens to move on to next attack stage
-             yield return new WaitUntil(() => user.animationDamageTime == true);
+             user.GainEnergy(energyGain);
+             AudioManager.instance?.PlaySlashSound();
              
         }
-        Debug.Log("waiting on animation to finish");
-    
-        yield return new WaitUntil(() => user.isAnimationDone == true);
-       // user.GainTeamEnergy(energyGain);
+        yield return TimingManager.Instance.WaitForAnimationEnd(user);
         user.animationDamageTime = false;
         user.isAnimationDone = false;
         user.isAttacking = false;

@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: HealthPotion
   m_EditorClassIdentifier: 
   itemType: 1
-  itemName: HealthPotion
+  itemName: Health Potion
   itemIcon: {fileID: -2039796256, guid: 8e25b647bdef368438351a84cd6b65f7, type: 3}
   itemID: 1000
-  itemDescription: Heals 5HP
-  quantity: 10
+  itemDescription: Restores 8 HP at a dungeon checkpoint.
+  quantity: 1
   stepCostToProduce: 0
   materialRequirements: []
-  healthRecoveryAmount: 5
+  healthRecoveryAmount: 8
+  energyRecoveryAmount: 0
+  expeditionOnly: 1

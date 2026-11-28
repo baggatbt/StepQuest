@@ -70,8 +70,14 @@ public abstract class Companion : Character
 
     if (characterData != null)
     {
-        characterData.LoadData();           // load from prefs (or fallback)
-        characterData.EnsureValidLevel();   // redundant if LoadData already does it, but safe
+        if (GameManager.Instance != null &&
+            GameManager.Instance.characterDataDictionary.TryGetValue(characterData.heroID, out var savedHero))
+            characterData = savedHero;
+        else
+        {
+            characterData = Instantiate(characterData);
+            characterData.LoadData();
+        }
         SetCharacterData(characterData);    // apply into this instance
     }
     else
@@ -118,7 +124,7 @@ public void InitializeCharacterStats()
 
 
 
-    public abstract void LevelUp();
+    public abstract void LevelUp(bool save = true);
 
     public abstract void InitializeSkillsBasedOnLevel();
 
@@ -136,13 +142,21 @@ public void InitializeCharacterStats()
         }
     }
 
-    public void SaveCharacterData()
+    public void SaveCharacterData() => SaveCharacterData(false);
+
+    public void SaveCharacterData(bool recoverVitals)
+    {
+        CopyProgressToCharacterData(recoverVitals);
+        characterData?.SaveData();
+    }
+
+    internal void CopyProgressToCharacterData(bool recoverVitals)
 {
     if (characterData != null)
     {
-        characterData.health = health;
+        characterData.health = recoverVitals ? maxHealth : health;
         characterData.maxHealth = maxHealth;
-        characterData.energy = energy;
+        characterData.energy = recoverVitals ? maxEnergy : energy;
         characterData.maxEnergy = maxEnergy;
         characterData.attackPower = attackPower;
         characterData.defensePower = defensePower;
@@ -157,7 +171,6 @@ public void InitializeCharacterStats()
 
        
 
-        characterData.SaveData();
     }
 }
 

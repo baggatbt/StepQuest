@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e78fd6b48447a946b8d5e0a80c9c191, type: 3}
+  m_Name: MarshwalkerBoots
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentCraftingRecipe
+  recipeName: Marshwalker Boots
+  description: Foot-slot armor that grants +6 Max HP and +1 Speed.
+  resultEquipmentTemplate: {fileID: 11400000, guid: 758ea98d1f4841469562f8e5847c1ff9, type: 2}
+  materialCosts:
+  - item: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+    amount: 2
+  goldCost: 24
+  requiredDungeonId: sunken-ruins

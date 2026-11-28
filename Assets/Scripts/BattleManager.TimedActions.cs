@@ -21,9 +21,33 @@ public partial class BattleManager
     CombatActionPrompt TimedPrompt()
     {
         if (timedActionPrompt != null) return timedActionPrompt;
+        if (portraitHud != null) return timedActionPrompt = new CombatActionPrompt(portraitHud.Canvas, portraitHud.SafeRoot);
         var canvas = companionSkillsPanel != null ? companionSkillsPanel.GetComponentInParent<Canvas>() : popupCanvas;
         if (canvas == null) return null;
         return timedActionPrompt = new CombatActionPrompt(canvas.rootCanvas);
+    }
+
+    internal CombatActionPrompt OpenPortraitTiming(string title, string instruction, float from = 0, float to = 0)
+    {
+        if (portraitHud == null) return null;
+        var prompt = TimedPrompt();
+        portraitHud.SetTimingVisible(true);
+        prompt.Open(title, instruction, from, to, to > from);
+        return prompt;
+    }
+
+    internal CombatActionPrompt PreparePortraitReaction(string instruction)
+    {
+        if (portraitHud == null) return null;
+        var prompt = TimedPrompt();
+        portraitHud.SetTimingVisible(true);
+        prompt.Prepare(instruction);
+        return prompt;
+    }
+
+    internal void ClosePortraitTiming(CombatActionPrompt prompt)
+    {
+        if (prompt != null) CancelTimedAction();
     }
 
     // Overload the existing hold/release timing event; legacy Knight calls keep
@@ -33,6 +57,7 @@ public partial class BattleManager
     {
         var prompt = TimedPrompt();
         if (prompt == null) { callback(new TimedActionResult { cancelled = true }); yield break; }
+        portraitHud?.SetTimingVisible(true);
         prompt.Open("FIREBALL?", "HOLD - release inside the gold zone", settings.Start / settings.Maximum, settings.End / settings.Maximum);
         float waiting = 0, held = 0;
         bool started = false;
@@ -70,6 +95,7 @@ public partial class BattleManager
     {
         var prompt = TimedPrompt();
         if (prompt == null) { callback(new TimedActionResult { cancelled = true }); yield break; }
+        portraitHud?.SetTimingVisible(true);
         prompt.Open("METEOR", "TAP when the marker reaches the gold zone", settings.Start, settings.End);
         float elapsed = 0;
         try
@@ -92,6 +118,7 @@ public partial class BattleManager
     {
         var prompt = TimedPrompt();
         if (prompt == null) { callback(new TimedActionResult { cancelled = true }); yield break; }
+        portraitHud?.SetTimingVisible(true);
         prompt.Open("MAGIC MISSILE", "TAP repeatedly - these missiles are fists", 0, 0);
         float elapsed = 0;
         int presses = 0, consumed = 0;
@@ -125,12 +152,20 @@ public partial class BattleManager
     {
         timedActionPrompt?.Feedback(message);
     }
-    public void CancelTimedAction() { timedActionPrompt?.Close(); }
+    public void CancelTimedAction()
+    {
+        timedActionPrompt?.Close();
+        portraitHud?.SetTimingVisible(false);
+    }
     void OnDisable()
     {
         CancelTimedAction();
         foreach (var player in playerParty)
-            if (player is Buffmage) { player.GetComponent<BuffmagePresentation>()?.ResetPresentation(); player.isAttacking = false; }
+            if (player != null && player is Buffmage) { player.GetComponent<BuffmagePresentation>()?.ResetPresentation(); player.isAttacking = false; }
     }
-    void OnDestroy() { timedActionPrompt?.Dispose(); }
+    void OnDestroy()
+    {
+        timedActionPrompt?.Dispose();
+        portraitHud?.Dispose();
+    }
 }

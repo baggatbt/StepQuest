@@ -11,6 +11,13 @@ try {
     Get-ChildItem $shared.FullName -Filter '*.dll' | Where-Object { $_.Name -match '^(System\.|Microsoft\.CSharp|netstandard|mscorlib)' -and $_.Name -notmatch '\.Native\.' } | ForEach-Object { $arguments += '/r:"' + $_.FullName + '"' }
     $arguments += '/r:"' + (Join-Path $UnityEditorPath 'Data/Managed/UnityEngine/UnityEngine.CoreModule.dll') + '"'
     $arguments += 'Assets/Scripts/ActionTimingRules.cs', 'Assets/Scripts/TimingEventResult.cs', 'Assets/Scripts/Classes/HeroAvailability.cs', 'Assets/Scripts/SkillCooldownLedger.cs', 'Tests/BuffmageLogicChecks.cs'
+    $arguments += 'Assets/Scripts/Player/StepLedger.cs', 'Tests/StepLedgerChecks.cs'
+    $arguments += 'Assets/Scripts/Adventure/TrainingLedger.cs', 'Tests/TrainingLedgerChecks.cs'
+    $arguments += 'Assets/Scripts/Adventure/FarmAssignment.cs', 'Tests/FarmAssignmentChecks.cs'
+    $arguments += 'Assets/Scripts/Adventure/IdleFarmLedger.cs', 'Tests/IdleFarmLedgerChecks.cs'
+    $arguments += 'Assets/Scripts/Adventure/CreatureLedger.cs', 'Tests/CreatureLedgerChecks.cs'
+    $arguments += 'Assets/Scripts/Adventure/DungeonRun.cs', 'Tests/DungeonRunChecks.cs'
+    $arguments += 'Assets/Scripts/Inventory/Equipment/EquipmentProgression.cs', 'Tests/EquipmentProgressionChecks.cs'
     $arguments | Set-Content Logs/BuffmageLogicChecks.rsp
     & (Join-Path $runtimeRoot 'dotnet.exe') $compiler '@Logs/BuffmageLogicChecks.rsp'
     if ($LASTEXITCODE -ne 0) { throw 'Buffmage logic checks did not compile.' }

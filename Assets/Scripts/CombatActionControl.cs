@@ -15,9 +15,15 @@ public sealed class CombatActionControl : MonoBehaviour, IPointerDownHandler, IP
     public bool Accepting { get; set; }
     int pointer, touchId, pressFrame;
     bool touchPointer;
+    UnityEngine.InputSystem.Pointer pressedDevice;
 
     public void ResetInput()
-    { IsHeld = Cancelled = false; PressCount = ReleaseCount = 0; Accepting = true; }
+    {
+        IsHeld = Cancelled = false;
+        PressCount = ReleaseCount = 0;
+        pressedDevice = null;
+        Accepting = true;
+    }
 
     public void OnPointerDown(PointerEventData data)
     {
@@ -28,6 +34,8 @@ public sealed class CombatActionControl : MonoBehaviour, IPointerDownHandler, IP
         var extended = data as ExtendedPointerEventData;
         touchPointer = extended != null ? extended.device is Touchscreen : data.pointerId >= 0;
         touchId = extended != null ? extended.touchId : -1;
+        pressedDevice = extended?.device as UnityEngine.InputSystem.Pointer ??
+            (touchPointer ? (UnityEngine.InputSystem.Pointer)Touchscreen.current : Mouse.current);
         IsHeld = true; PressCount++;
     }
     public void OnPointerUp(PointerEventData data)
@@ -44,11 +52,11 @@ public sealed class CombatActionControl : MonoBehaviour, IPointerDownHandler, IP
         if (touchPointer)
         {
             bool down = false;
-            if (Touchscreen.current != null)
-                foreach (var touch in Touchscreen.current.touches)
+            if (pressedDevice is Touchscreen touchscreen && touchscreen.added)
+                foreach (var touch in touchscreen.touches)
                     if (touch.press.isPressed && (touchId < 0 || touch.touchId.ReadValue() == touchId)) { down = true; break; }
             if (!down) Release();
         }
-        else if (Mouse.current == null || !Mouse.current.leftButton.isPressed) Release();
+        else if (pressedDevice == null || !pressedDevice.added || !pressedDevice.press.isPressed) Release();
     }
 }

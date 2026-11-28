@@ -2,6 +2,7 @@
 using System;
 using UnityEngine.SceneManagement;
 using UnityEngine;
+using StepQuest.Adventure;
 using UnityEngine.InputSystem;
 using System.Linq;
 using UnityEngine.UI;
@@ -16,6 +17,8 @@ public partial class BattleManager : MonoBehaviour
     public PlayerData playerCharacterData;
     public List<Character> enemies = new List<Character>();
     public List<Character> playerParty = new List<Character>();
+    [SerializeField] private Transform creatureSpawnPoint;
+    public CreatureActor BattleCreature { get; private set; }
     public GameObject activePlayerIndicator;
     public GameObject heroSelectionPanel;
     public GameObject battleStartButton;
@@ -141,10 +144,12 @@ private Camera FindBattleCamera()
     else
     {
         Debug.LogError("No battle configuration found.");
+        return;
     }
 
     // Loop through and spawn each enemy
-    for (int i = 0; i < config.maxEnemiesToSpawn; i++)
+    int slots = Mathf.Min(config.maxEnemiesToSpawn, enemySpawnPoints.Length, healthBars.Length, energyBars.Length, enemyHealthUI.Length);
+    for (int i = 0; i < slots; i++)
     {
         // Activate the spawn point if it is inactive
         if (!enemySpawnPoints[i].gameObject.activeSelf)
@@ -180,6 +185,7 @@ private Camera FindBattleCamera()
 
     // Uncomment to start the battle after enemies are spawned
     // StartBattle(config);
+    if (usePortraitHud) StartCoroutine(InitializePortraitHud());
 }
 
 [SerializeField] private bool freezeEnemyHpUIWhileZooming = true;
@@ -237,7 +243,12 @@ public void ResetAndSetupForStage(BattleConfig config)
 
     // IMPORTANT: reset all party members runtime flags (they persist across stages)
     foreach (var p in playerParty)
+    {
+        if (p != null) statusEffectController?.ClearEffects(p);
         ResetCharacterRuntime(p);
+    }
+    if (BattleCreature != null) Destroy(BattleCreature.gameObject);
+    BattleCreature = null;
 
     // reset list/state
     battleLost = false;
@@ -308,6 +319,7 @@ public void ResetAndSetupForStage(BattleConfig config)
     }
 
     Debug.Log("[Battle] Reset complete.");
+    if (usePortraitHud) StartCoroutine(InitializePortraitHud());
 }
 
 private void SnapEnemyHpUIToEnemy(Character enemy, bool ignoreFreeze = false)
@@ -405,17 +417,6 @@ private void ResetCharacterRuntime(Character c)
 
     public void StartBattle()
 {
-    const int battleCostPerHero = 0;          // cost to join this battle
-
-    // NEW stamina gate 
-    foreach (var c in playerParty.OfType<Companion>())
-        if (!c.TrySpendStamina(battleCostPerHero))
-        {
-            Debug.Log($"{c.heroID} is exhausted ─ visit Recovery Center.");
-            return;                           // abort start
-        }
-    
-
     if (playerParty.Count > 0)
     {
         if (isBattleStarted) return;          // prevent double-start
@@ -427,7 +428,14 @@ private void ResetCharacterRuntime(Character c)
 
         if (playerParty.Count > 0) companion1 = playerParty[0];
         if (playerParty.Count > 1) companion2 = playerParty[1];
+        BattleCreature = CreatureActor.Spawn(DungeonProgress.InBattle ? DungeonProgress.BattleCreature : CreatureProgress.Selected, creatureSpawnPoint);
+        if (BattleCreature != null && statusEffectController != null) BattleCreature.ApplyPassive(this);
+        if (DungeonProgress.InBattle && DungeonProgress.BattleIndex > 0)
+            foreach (var hero in playerParty.OfType<Companion>()) DungeonProgress.RestoreVitals(hero);
 
+        FitPortraitCreature();
+        ArrangePortraitFormation();
+        portraitRound = 0;
         activePlayer = companion1;            // default
         InitializeTurnOrder();
     }
@@ -508,6 +516,7 @@ private int GetEffectiveSpeedForTurnOrder(Character c)
 [SerializeField] private bool resolvingPhase = false;
 private void BeginPlanningPhase()
 {
+    if (usePortraitHud) portraitRound++;
     CheckBattleEnd();
     if (battleLost || battleFinished) return;
     foreach (var player in playerParty) if (player != null) player.TickSkillCooldowns();
@@ -543,6 +552,16 @@ private void BeginPlanningPhase()
             skill = e.currentSkill,
             target = t
         };
+    }
+
+    if (BattleCreature != null)
+    {
+        var target = BattleCreature.ChooseTarget(this);
+        if (target != null)
+            plannedActions[BattleCreature] = new PlannedAction
+            {
+                actor = BattleCreature, skill = BattleCreature.currentSkill, target = target.transform
+            };
     }
 
     // Set activePlayer to first living companion that still needs to plan
@@ -614,6 +633,7 @@ private void FinalizePlansAndBuildTurnOrder()
     // Rebuild icons
     foreach (var character in turnOrderList)
     {
+        if (portraitHud != null) break;
         if (character == null) continue;
 
         GameObject icon = Instantiate(iconPrefab, turnOrderBarPanel.transform);
@@ -623,6 +643,8 @@ private void FinalizePlansAndBuildTurnOrder()
             iconImage.sprite = (character as Companion).heroIcon;
         else if (character is Enemy)
             iconImage.sprite = (character as Enemy).enemyIcon;
+        else if (character is CreatureActor creature)
+            iconImage.sprite = creature.Portrait;
     }
 
     DisableAllButtons(); // resolution should not allow choosing new moves
@@ -718,8 +740,16 @@ private class PlannedAction
         return;
     }
 
+    if (resolvingPhase && character == BattleCreature)
+    {
+        DisableAllButtons();
+        activePlayer = null;
+        StartCoroutine(ResolveCreatureTurn());
+        return;
+    }
+
     // During resolution: players auto-execute their planned action
-    if (resolvingPhase && (character == companion1 || character == companion2))
+    if (resolvingPhase && playerParty.Contains(character))
     {
         // Set battle state without re-enabling UI
         state = BattleState.PlayerTurn; // intentionally NOT ChangeState()
@@ -728,7 +758,7 @@ private class PlannedAction
     }
 
     // Normal enemy turn resolution
-    if (character != companion1 && character != companion2)
+    if (!playerParty.Contains(character))
     {
         ChangeState(BattleState.EnemyTurn);
         EnemyAttack(character);
@@ -739,6 +769,18 @@ private class PlannedAction
     activePlayer = character;
     ChangeState(BattleState.PlayerTurn);
 }
+
+    private IEnumerator ResolveCreatureTurn()
+    {
+        var creature = BattleCreature;
+        var target = creature.ChooseTarget(this);
+        if (target != null)
+        {
+            currentTarget = target.gameObject;
+            yield return creature.currentSkill.Execute(creature, target, this);
+        }
+        EndTurn();
+    }
 
     public void EndTurn()
 {
@@ -993,7 +1035,7 @@ private void SetAllEnemyHpBarsVisible(bool visible)
             yield return activePlayer.currentSkill.Execute(activePlayer, targetEnemy, this);
             activePlayer.StartSkillCooldown(activePlayer.currentSkill);
         // Award Knight mastery/progression (Section C)
-        if (activePlayer is Companion c && c.heroID == "Knight")
+        if (!StepQuest.Adventure.AdventureProgress.InVillageBattle && activePlayer is Companion c && c.heroID == "Knight")
         {
             var usedSkill = activePlayer.currentSkill;
             // Safety: if Type wasn't set for some reason, do nothing
@@ -1176,6 +1218,11 @@ private void SetAllEnemyHpBarsVisible(bool visible)
 
     public void ShowTimingResult(string message)
 {
+    if (portraitHud != null)
+    {
+        portraitHud.Feedback(message switch { "Good" => "Perfect timing", "Miss" => "Timing missed", _ => message });
+        return;
+    }
     Debug.Log($"[Popup] BattleManager instance: {name} id={GetInstanceID()} scene={gameObject.scene.name}");
 Debug.Log($"[Popup] popupParent: {popupParent.name} id={popupParent.GetInstanceID()} scene={popupParent.gameObject.scene.name}");
 Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceID()} scene={popupCanvas.gameObject.scene.name}");
@@ -1227,6 +1274,7 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
         Vector3 targetScale = outerCircle.transform.localScale;
         Vector3 initialScale = new Vector3(0, 0, 0);
         innerCircle.transform.localScale = initialScale;
+        var prompt = OpenPortraitTiming("Tap to time", "Tap when the marker reaches gold", .2f, .8f);
 
         try
         {
@@ -1234,8 +1282,9 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
             {
                 float progress = timer / totalWindowDuration;
                 innerCircle.transform.localScale = Vector3.Lerp(initialScale, targetScale, progress);
+                prompt?.SetProgress(progress);
 
-                if (Input.GetMouseButtonDown(0))
+                if (prompt == null ? Input.GetMouseButtonDown(0) : prompt.Control.PressCount > 0)
                 {
                     buttonClicked = true;
                     break;
@@ -1263,6 +1312,7 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
         {
             outerCircle.SetActive(false);
             innerCircle.SetActive(false);
+            ClosePortraitTiming(prompt);
         }
     }
 
@@ -1310,33 +1360,42 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
             }
     }
 
+    [SerializeField, Min(.1f)] float holdInputTimeout = 3f;
+
     public IEnumerator PlayerHoldReleaseTimeEvent(float holdStart, float holdEnd, Action<TimingEventResult> callback)
 {
     float totalHoldDuration = Mathf.Max(0.01f, holdEnd - holdStart);
     float holdTimer = 0f;
+    float waiting = 0f;
     bool released = false;
+    var prompt = OpenPortraitTiming("Hold and release", "Release when the marker reaches gold", .90f, 1f);
 
-    if (holdReleaseSlider == null)
+    if (prompt == null && holdReleaseSlider == null)
     {
         Debug.LogError("[BattleManager] HoldReleaseSlider is not assigned.");
         callback?.Invoke(TimingEventResult.Late);
         yield break;
     }
 
-    holdReleaseSlider.ResetSlider();
-    holdReleaseSlider.gameObject.SetActive(true);
+    if (prompt == null)
+    {
+        holdReleaseSlider.ResetSlider();
+        holdReleaseSlider.gameObject.SetActive(true);
+    }
 
     try
     {
-        while (holdTimer < totalHoldDuration)
+        while (holdTimer < totalHoldDuration && waiting < holdInputTimeout)
         {
-            if (Input.GetMouseButton(0))
+            if (prompt == null ? Input.GetMouseButton(0) : prompt.Control.IsHeld)
             {
                 holdTimer += Time.deltaTime;
-                holdReleaseSlider.UpdateSlider(holdTimer / totalHoldDuration);
+                if (prompt == null) holdReleaseSlider.UpdateSlider(holdTimer / totalHoldDuration);
+                else prompt.SetProgress(holdTimer / totalHoldDuration);
             }
+            else waiting += Time.deltaTime;
 
-            if (Input.GetMouseButtonUp(0))
+            if (prompt == null ? Input.GetMouseButtonUp(0) : prompt.Control.ReleaseCount > 0)
             {
                 released = true;
                 break;
@@ -1371,8 +1430,12 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
     }
     finally
     {
-        holdReleaseSlider.ResetSlider();
-        holdReleaseSlider.gameObject.SetActive(false);
+        if (prompt == null)
+        {
+            holdReleaseSlider.ResetSlider();
+            holdReleaseSlider.gameObject.SetActive(false);
+        }
+        ClosePortraitTiming(prompt);
     }
 }
 
@@ -1413,8 +1476,15 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
 
     private void Update()
 {
+    if (isBattleStarted) CheckBattleEnd();
+    if (portraitHud != null)
+    {
+        if (!resolvingPhase && mainCamera != null && Mathf.Abs(mainCamera.aspect - portraitFormationAspect) > .005f)
+            ArrangePortraitFormation();
+        portraitHud.Tick();
+        return;
+    }
     if (!isBattleStarted) return;
-    CheckBattleEnd();
     if (battleFinished) return;
 
     MoveRadialMenuToActivePlayer();
@@ -1487,25 +1557,16 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
         resolvingPhase = false;
         DisableAllButtons();
         if (activePlayerIndicator != null) activePlayerIndicator.SetActive(false);
-        if (allEnemiesDefeated) ProcessVictory(); else ProcessDefeat();
+        var dungeonCheckpoint = DungeonProgress.InBattle && allEnemiesDefeated && !allAlliesDefeated
+            ? playerParty.OfType<Companion>().Select(hero => new DungeonVitals
+            { heroId = hero.heroID, health = hero.health, energy = hero.energy }).ToList()
+            : null;
+        foreach (var hero in playerParty)
+            if (hero != null) statusEffectController?.ClearEffects(hero);
+        if (allEnemiesDefeated && (!DungeonProgress.InBattle || !allAlliesDefeated)) ProcessVictory(dungeonCheckpoint); else ProcessDefeat();
     }
 
-    private void DeductStaminaFromParticipants()
-    {
-        foreach (Character character in playerParty)
-        {
-            Companion companion = (Companion)character;
-            if (companion.stamina > 0)
-            {
-                companion.stamina -= 1;
-               // companion.health = companion.maxHealth;
-                //companion.energy = companion.maxEnergy;
-            }
-            companion.SaveCharacterData();
-        }
-    }
-
-    public void EndOfBattleRewards(List<Character> enemies)
+    private void EndOfBattleRewards(List<Character> enemies)
     {
         int totalExp = 0;
         int totalCopper = 0;
@@ -1517,6 +1578,7 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
         }
 
         PlayerData.Instance.totalCopper += totalCopper;
+        HuntProgress.RecordEncounterFamiliarity(enemies.OfType<Enemy>().Where(enemy => enemy.health <= 0));
         PlayerData.Instance.SavePlayerData();
 
         foreach (Character character in playerParty)
@@ -1525,44 +1587,51 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
             {
                 companion.heroExp += totalExp;
                 companion.LevelUp();
-                companion.SaveCharacterData();
+                companion.SaveCharacterData(StepQuest.Adventure.AdventureProgress.InStandaloneBattle);
             }
         }
 
-        if (ExpGainedText != null) ExpGainedText.GetComponent<TextMeshProUGUI>().text = totalExp.ToString();
-
-        if (GoldGainedText != null) GoldGainedText.GetComponent<TextMeshProUGUI>().text = totalCopper.ToString();
-
-        DisplayExpToLevel(playerParty);
+        ShowBattleRewardTotals(totalExp, totalCopper);
     }
 
-    private void ProcessVictory()
+    private void ShowBattleRewardTotals(int experience, int gold)
+    {
+        if (ExpGainedText != null) ExpGainedText.GetComponent<TextMeshProUGUI>().text = experience.ToString();
+        if (GoldGainedText != null) GoldGainedText.GetComponent<TextMeshProUGUI>().text = gold.ToString();
+    }
+
+    private void ProcessVictory(List<DungeonVitals> dungeonCheckpoint)
 {
     if (StepQuest.Adventure.AdventureProgress.InStoryBattle &&
         StepQuest.Adventure.AdventureProgress.State == StepQuest.Adventure.StoryQuestState.Won) return;
-    EndOfBattleRewards(enemies);
+    if (DungeonProgress.InBattle)
+    {
+        var dungeon = DungeonProgress.BattleDungeon;
+        var encounter = DungeonProgress.Encounter;
+        bool firstBossClear = DungeonProgress.IsBoss && !DungeonProgress.IsCompleted(dungeon.id);
+        bool delivered = DungeonProgress.AwardVictory(playerParty.OfType<Companion>(), enemies.OfType<Enemy>(), dungeonCheckpoint);
+        ShowBattleRewardTotals(encounter.experience, encounter.gold);
+        RevealVictoryPanel(dungeon: dungeon, encounter: encounter, firstClear: firstBossClear, rewardDelivered: delivered);
+        ConfigureVictoryButton(DungeonProgress.IsBoss ? "Return to map" : "Next battle", GoToNextStage);
+        if (!DungeonProgress.IsBoss) ConfigureVictoryButton(checkpointVictoryButton, "Camp & supplies", ReturnToMapAfterVictory);
+        ShowPortraitVictory(null, dungeon, encounter, firstBossClear, delivered);
+        return;
+    }
+    var hunt = AdventureProgress.ActiveHunt;
+    bool firstClear = hunt != null && !HuntProgress.IsCompleted(hunt.id);
+    bool rewardDelivered = true;
+    if (hunt != null)
+    {
+        rewardDelivered = HuntProgress.AwardVictory(hunt, playerParty.OfType<Companion>());
+        ShowBattleRewardTotals(hunt.experience, hunt.gold);
+    }
+    else EndOfBattleRewards(enemies);
     if (StepQuest.Adventure.AdventureProgress.InStandaloneBattle)
     {
         StepQuest.Adventure.AdventureProgress.Victory();
-        RevealVictoryPanel();
-        if (nextBattleButton != null)
-        {
-            nextBattleButton.gameObject.SetActive(true);
-            nextBattleButton.onClick = new Button.ButtonClickedEvent();
-            nextBattleButton.onClick.AddListener(StepQuest.Adventure.AdventureProgress.ReturnToVillage);
-            var label = nextBattleButton.GetComponentInChildren<TMP_Text>(true);
-            if (label == null)
-            {
-                var go = new GameObject("Return label", typeof(RectTransform));
-                go.transform.SetParent(nextBattleButton.transform, false);
-                var rect = go.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-                rect.offsetMin = new Vector2(4, 4); rect.offsetMax = new Vector2(-4, -4);
-                label = go.AddComponent<TextMeshProUGUI>(); label.fontSize = 22; label.enableAutoSizing = true;
-                label.fontSizeMin = 14; label.fontSizeMax = 22; label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-            }
-            label.text = StepQuest.Adventure.AdventureProgress.InRandomBattle ? "Return to town" : "Return to map";
-        }
+        RevealVictoryPanel(hunt, firstClear, rewardDelivered);
+        ConfigureVictoryButton("Return to map", AdventureProgress.ReturnToVillage);
+        ShowPortraitVictory(hunt, null, null, firstClear, rewardDelivered);
         return;
     }
     
@@ -1585,11 +1654,54 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
 
 
 
-    private void RevealVictoryPanel()
+    [SerializeField] Button checkpointVictoryButton;
+
+    private void ConfigureVictoryButton(string title, UnityEngine.Events.UnityAction action) =>
+        ConfigureVictoryButton(nextBattleButton, title, action);
+
+    private static void ConfigureVictoryButton(Button button, string title, UnityEngine.Events.UnityAction action)
     {
+        if (button == null) return;
+        button.gameObject.SetActive(true);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(action);
+        var label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label == null)
+        {
+            var go = new GameObject("Continue label", typeof(RectTransform));
+            go.transform.SetParent(button.transform, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(4, 4);
+            rect.offsetMax = new Vector2(-4, -4);
+            label = go.AddComponent<TextMeshProUGUI>();
+            label.fontSize = 22;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14;
+            label.fontSizeMax = 22;
+            label.alignment = TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+        }
+        label.text = title;
+    }
+
+    private void RevealVictoryPanel(HuntDefinition hunt = null, bool firstClear = false, bool rewardDelivered = true,
+        DungeonDefinition dungeon = null, DungeonEncounter encounter = null)
+    {
+        if (portraitHud != null)
+        {
+            endOfBattlePanel.SetActive(false);
+            return;
+        }
         endOfBattlePanel.SetActive(true);
         var lootPanel = endOfBattlePanel.GetComponent<RunLootPanelUI>();
-        if (lootPanel != null) lootPanel.Show();
+        if (lootPanel != null)
+        {
+            if (hunt != null) lootPanel.ShowHunt(hunt, firstClear, rewardDelivered);
+            else if (dungeon != null) lootPanel.ShowDungeon(dungeon, encounter, DungeonProgress.IsBoss, firstClear, rewardDelivered);
+            else lootPanel.Show();
+        }
         foreach (var group in endOfBattlePanel.GetComponentsInParent<CanvasGroup>(true))
         { group.alpha = 1; group.interactable = true; group.blocksRaycasts = true; }
         DisplayExpToLevel(playerParty);
@@ -1597,6 +1709,15 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
 
     public void GoToNextStage()
     {
+        if (DungeonProgress.InBattle)
+        {
+            if (battleFinished && !DungeonProgress.Continue(out var error) && error != null)
+            {
+                if (portraitHud != null) portraitHud.ResumeResult(error);
+                else endOfBattlePanel.GetComponent<RunLootPanelUI>()?.ShowDungeonNotice(error);
+            }
+            return;
+        }
         if (StepQuest.Adventure.AdventureProgress.InStandaloneBattle)
         { StepQuest.Adventure.AdventureProgress.ReturnToVillage(); return; }
         
@@ -1606,9 +1727,10 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
 
     private void ProcessDefeat()
 {
-    foreach (Character character in playerParty)
-        if (character is Companion companion)
-            companion.SaveCharacterData();
+    if (!DungeonProgress.InBattle)
+        foreach (Character character in playerParty)
+            if (character is Companion companion)
+                companion.SaveCharacterData(AdventureProgress.InStandaloneBattle);
 
     Debug.Log("Battle lost");
     StopAllCoroutines();
@@ -1622,17 +1744,25 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
         if (driver != null) presentationDelay = Mathf.Max(presentationDelay, driver.DeathPresentationRemaining);
     }
     if (presentationDelay > 0) StartCoroutine(FinishDefeatAfterPresentation(presentationDelay));
-    else CompleteDefeatTransition();
+    else FinishDefeatPresentation();
 }
 
     private IEnumerator FinishDefeatAfterPresentation(float seconds)
     {
         yield return new WaitForSecondsRealtime(seconds);
-        CompleteDefeatTransition();
+        FinishDefeatPresentation();
+    }
+
+    private void FinishDefeatPresentation()
+    {
+        if (portraitHud != null) ShowPortraitDefeat();
+        else CompleteDefeatTransition();
     }
 
     private void CompleteDefeatTransition()
 {
+
+    if (DungeonProgress.InBattle) { DungeonProgress.Defeat(); return; }
 
     if (StepQuest.Adventure.AdventureProgress.InStandaloneBattle)
     { StepQuest.Adventure.AdventureProgress.ReturnToVillage(); return; }
@@ -1648,6 +1778,7 @@ Debug.Log($"[Popup] popupCanvas: {popupCanvas.name} id={popupCanvas.GetInstanceI
 // BattleManager.cs
 public void ReturnToMapAfterVictory()
 {
+    if (DungeonProgress.InBattle) { if (battleFinished) DungeonProgress.ReturnToVillage(); return; }
     if (StepQuest.Adventure.AdventureProgress.InStandaloneBattle)
     { StepQuest.Adventure.AdventureProgress.ReturnToVillage(); return; }
     // neighbors already unlocked in ProcessVictory()

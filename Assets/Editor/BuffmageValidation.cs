@@ -34,7 +34,7 @@ public static class BuffmageValidation
             Require(definition.characterData.GetSkillInstance(type)?.Type == type, "CharacterData skill factory cannot resolve " + type);
         }
         var theme = Resources.Load<RpgUiTheme>("Adventure/RpgUiTheme");
-        Require(theme != null && theme.pixelFont != null && theme.pixelFontShader != null && theme.windowFrame != null, "Shared RPG UI assets are incomplete.");
+        Require(theme != null && theme.pixelFont != null && theme.pixelFontShader != null && theme.copperIcon != null, "Shared RPG UI assets are incomplete.");
         ValidateAnimations();
         Debug.Log("Buffmage asset validation passed. Run the progression check in Play mode, then exercise mouse/touch interactions in battle.");
     }

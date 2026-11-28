@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5975b6ac080aae64a9748a56232ab8b5, type: 3}
+  m_Name: GoblinFrontier
+  m_EditorClassIdentifier: Assembly-CSharp::StepQuest.Adventure.RegionMapDefinition
+  id: goblin-frontier
+  title: Goblin Frontier
+  background: {fileID: 21300000, guid: 540fb3ad631fc58499b4d16a3cdb0a68, type: 3}
+  dungeonMarker: {fileID: 21300000, guid: 01ab1c15b6b81384b93b932ddab3ca7a, type: 3}
+  goldIcon: {fileID: 21300000, guid: 394899dbf2938874ca7d1025f7598406, type: 3}
+  requiredDungeonId:
+  requiredRegionId:
+  nodes:
+  - encounterId: forest-road
+    type: 0
+    position: {x: 0.22, y: 0.12}
+    recommendedLevel: 1
+    countsForCompletion: 1
+  - encounterId: creek-bank
+    type: 0
+    position: {x: 0.15, y: 0.35}
+    recommendedLevel: 2
+    countsForCompletion: 1
+  - encounterId: mushroom-grove
+    type: 0
+    position: {x: 0.52, y: 0.18}
+    recommendedLevel: 3
+    countsForCompletion: 1
+  - encounterId: old-watchtower
+    type: 2
+    position: {x: 0.37, y: 0.49}
+    recommendedLevel: 4
+    countsForCompletion: 1
+    landmark: {fileID: 21300000, guid: 01ab1c15b6b81384b93b932ddab3ca7a, type: 3}
+  - encounterId: briar-crossing
+    type: 0
+    position: {x: 0.61, y: 0.61}
+    recommendedLevel: 5
+    countsForCompletion: 1
+  - encounterId: flooded-meadow
+    type: 0
+    position: {x: 0.22, y: 0.66}
+    recommendedLevel: 6
+    countsForCompletion: 1
+  - encounterId: spore-hollow
+    type: 0
+    position: {x: 0.82, y: 0.42}
+    recommendedLevel: 6
+    countsForCompletion: 1
+  - encounterId: briar-captain
+    type: 1
+    position: {x: 0.82, y: 0.70}
+    recommendedLevel: 8
+    countsForCompletion: 1
+  - encounterId: sunken-ruins
+    type: 2
+    position: {x: 0.64, y: 0.84}
+    recommendedLevel: 9
+    countsForCompletion: 1
+    landmark: {fileID: 21300000, guid: 97c990d13571d614c9f638ee4e0a3473, type: 3}
+  paths:
+  - from: forest-road
+    to: creek-bank
+    bends:
+    - {x: 0.13, y: 0.22}
+    - {x: 0.075, y: 0.29}
+  - from: forest-road
+    to: mushroom-grove
+    bends:
+    - {x: 0.32, y: 0.235}
+    - {x: 0.39, y: 0.25}
+  - from: forest-road
+    to: old-watchtower
+    bends:
+    - {x: 0.23, y: 0.22}
+    - {x: 0.39, y: 0.29}
+    - {x: 0.44, y: 0.4}
+  - from: creek-bank
+    to: old-watchtower
+    bends:
+    - {x: 0.21, y: 0.44}
+    - {x: 0.3, y: 0.46}
+  - from: mushroom-grove
+    to: old-watchtower
+    bends:
+    - {x: 0.45, y: 0.28}
+    - {x: 0.465, y: 0.38}
+  - from: old-watchtower
+    to: briar-crossing
+    bends:
+    - {x: 0.46, y: 0.51}
+    - {x: 0.53, y: 0.55}
+  - from: briar-crossing
+    to: flooded-meadow
+    bends:
+    - {x: 0.46, y: 0.6}
+    - {x: 0.35, y: 0.64}
+  - from: briar-crossing
+    to: spore-hollow
+    bends:
+    - {x: 0.72, y: 0.52}
+    - {x: 0.74, y: 0.44}
+  - from: briar-crossing
+    to: briar-captain
+    bends:
+    - {x: 0.68, y: 0.66}
+    - {x: 0.74, y: 0.70}
+  - from: spore-hollow
+    to: sunken-ruins
+    bends:
+    - {x: 0.91, y: 0.55}
+    - {x: 0.91, y: 0.66}
+    - {x: 0.87, y: 0.77}
+    - {x: 0.72, y: 0.81}

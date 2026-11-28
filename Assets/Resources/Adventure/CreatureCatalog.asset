@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72ef1f3ab89e41caaa6dc4225db1fb98, type: 3}
+  m_Name: CreatureCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::StepQuest.Adventure.CreatureCatalog
+  creatures:
+  - speciesId: Goblin
+    displayName: Goblin
+    enemyPrefab: {fileID: 6178202463525426479, guid: 5171b942c59fa9d41bba4a218f810ee3, type: 3}
+    familiarityRequired: 3
+    tamingSteps: 250
+    bondStepsPerRank: 600
+    maxBondRank: 3
+    battleScale: 0.75
+    speed: 7
+    priority: 0
+    action: 0
+    actionName: Quick Strike
+    actionPower: 5
+    powerPerBondRank: 1
+    passive: 0
+    passiveName: War Cry
+    passivePower: 1
+  - speciesId: Mushroom
+    displayName: Mushroom
+    enemyPrefab: {fileID: 7240057796284375691, guid: 73b9f837c05cd6542995bd5d71de3c2f, type: 3}
+    familiarityRequired: 3
+    tamingSteps: 350
+    bondStepsPerRank: 600
+    maxBondRank: 3
+    battleScale: 0.75
+    speed: 2
+    priority: 1
+    action: 1
+    actionName: Spore Guard
+    actionPower: 3
+    powerPerBondRank: 1
+    passive: 1
+    passiveName: Hardy Spores
+    passivePower: 1
+  - speciesId: Slime
+    displayName: Slime
+    enemyPrefab: {fileID: 8068589428734277748, guid: 27bf31f6833d5b742a6b7841e983dd6b, type: 3}
+    familiarityRequired: 3
+    tamingSteps: 300
+    bondStepsPerRank: 600
+    maxBondRank: 3
+    battleScale: 0.85
+    speed: 2
+    priority: 0
+    action: 2
+    actionName: Soothing Bounce
+    actionPower: 4
+    powerPerBondRank: 1
+    passive: 2
+    passiveName: Fresh Start
+    passivePower: 2

@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 
@@ -9,6 +8,11 @@ public class TimingManager : MonoBehaviour
     
     public GameObject timingWindowVisualAid; // Reference to the timing window visual aid GameObject
     public bool isTimingAid; //Used to turn on and off for testing
+    [SerializeField, Min(0.25f)] float animationEventTimeout = 2f;
+    [SerializeField, Range(.15f, .4f)] float minimumPortraitReactionSeconds = .23f;
+    BattleManager battle;
+
+    private void Start() => battle = FindFirstObjectByType<BattleManager>();
 
     private void Awake()
     {
@@ -37,38 +41,59 @@ public class TimingManager : MonoBehaviour
     // Method to handle timing and damage application per window
     public IEnumerator HandleTimingWindow(Character user, Character target, int baseDamage, System.Action<TimingEventResult> onDamageApplied)
     {
-        bool inputAttempted = false; // Local flag to track if the player has already attempted input in this window
-
-        // Wait for the timing window to open
-        yield return new WaitUntil(() => user.isWindowOpen);
-
-        // Show timing aid if it exists
-        ShowTimingAid();
-
-        bool successfulTiming = false;
-
-        while (user.isWindowOpen)
+        if (user == null || target == null) yield break;
+        bool defending = user is Enemy;
+        string detail = battle == null ? "" : defending
+            ? "Block for " + battle.PortraitActorName(target)
+            : battle.PortraitActorName(user) + " attacks " + battle.PortraitActorName(target);
+        var prompt = battle?.PreparePortraitReaction(detail);
+        float deadline = Time.time + animationEventTimeout;
+        var result = TimingEventResult.Miss;
+        try
         {
-            if (!inputAttempted && user.CheckPlayerInput())
+            while (user != null && !user.isWindowOpen && !user.isAnimationDone && Time.time < deadline)
+                yield return null;
+            if (user == null || target == null) yield break;
+
+            if (user.isWindowOpen)
             {
-                successfulTiming = true;
-                inputAttempted = true;
-                break;
+                prompt = battle?.OpenPortraitTiming(defending ? "Block now" : "Strike now", detail);
+                ShowTimingAid();
+                deadline = Time.time + animationEventTimeout;
+                double readableUntil = Time.unscaledTimeAsDouble + minimumPortraitReactionSeconds;
+                while (user != null && Time.time < deadline && (user.isWindowOpen ||
+                    prompt != null && Time.unscaledTimeAsDouble < readableUntil))
+                {
+                    if (prompt != null && prompt.Control.Cancelled) break;
+                    if (prompt == null ? user.CheckPlayerInput() : prompt.Control.PressCount > 0)
+                    {
+                        result = TimingEventResult.Good;
+                        break;
+                    }
+                    yield return null;
+                }
             }
-            yield return null;
+        }
+        finally
+        {
+            HideTimingAid();
+            battle?.ClosePortraitTiming(prompt);
         }
 
-        // Hide timing aid once the window closes
-        HideTimingAid();
-
-        // Determine the result based on whether input was attempted successfully
-        TimingEventResult result = successfulTiming ? TimingEventResult.Good : TimingEventResult.Miss;
-
-        // Call the provided action to handle damage
+        if (user == null || target == null) yield break;
+        // An interrupted animation still deals the ordinary missed-timing hit.
         onDamageApplied(result);
+        while (user != null && user.isWindowOpen && !user.isAnimationDone && Time.time < deadline)
+            yield return null;
+        if (user != null) user.isWindowOpen = false;
+    }
 
-        // Ensure the timing window is fully closed before exiting
-        yield return new WaitUntil(() => !user.isWindowOpen);
+    public IEnumerator WaitForAnimationEnd(Character user)
+    {
+        float deadline = Time.time + animationEventTimeout;
+        while (user != null && !user.isAnimationDone && Time.time < deadline)
+            yield return null;
+        if (user != null) user.isWindowOpen = false;
     }
 
     public void ShowTimingAid()

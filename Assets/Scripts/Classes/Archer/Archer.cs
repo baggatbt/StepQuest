@@ -4,77 +4,29 @@ using UnityEngine;
 
 public class Archer : Companion
 {
-    protected override void Awake()
-    {
-        base.Awake();
-        skillOne = SkillType.MeleeCombo;
-        skillTwo = SkillType.ArrowRain;
-        // Assign specific paths for Knight icons
-        if (characterData != null)
-        {
-          
-        }
-         InitializeSkillsBasedOnLevel();
-    }
-
     public override void InitializeSkillsBasedOnLevel()
     {
         availableSkills.Clear();
         availableSkills.Add(SkillType.ShootArrow);
-        //testing methods
-
-      //  if (this.heroLevel >= 2) availableSkills.Add(SkillType.TripleHit);
-      //  if (this.heroLevel >= 5) availableSkills.Add(SkillType.Taunt);
-        Debug.Log($"Total Available skills: {availableSkills.Count}");
     }
 
-    public void UpdateStats()
+    public override void LevelUp(bool save = true)
     {
-
-        
-        this.maxHealth = 8 + (this.level - 1) * 2;
-        this.health = this.maxHealth;
-
-        
-        
-       
-        this.attackPower = 5 + ((this.level - 1) / 2);
-        
-        
-    }
-
-    
-
-    public override void LevelUp()
-    {
-        if (this.heroExp >= ExpToNextLevel(this.heroLevel))
+        int cost = ExpToNextLevel(heroLevel);
+        while (heroExp >= cost)
         {
-            this.heroExp -= ExpToNextLevel(this.heroLevel);
-            this.heroLevel++;
-            UpdateStats();
-
-            this.health = this.maxHealth;
-            this.energy = this.maxEnergy;
-
-            this.heroStatPoints += 1;
-            this.heroSkillPoints += 1;
-
-            Debug.Log("Hero leveled up to level " + this.heroLevel + ", stat upgraded.");
+            heroExp -= cost;
+            heroLevel++;
+            maxHealth += 2;
+            if (heroLevel % 2 == 0) attackPower++;
+            health = maxHealth;
+            energy = maxEnergy;
+            heroStatPoints++;
+            heroSkillPoints++;
+            cost = ExpToNextLevel(heroLevel);
         }
     }
 
-    
-
-    
-          
-      
-
-    
-      
-    
-
-    
-    
     public override List<SkillType> AvailableSkills => availableSkills;
     
 

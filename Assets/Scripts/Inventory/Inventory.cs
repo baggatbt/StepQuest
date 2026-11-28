@@ -47,6 +47,7 @@ public class Inventory : MonoBehaviour
     public void OpenInventory()
     {
         pendingEquipSlot = null;
+        if (StepQuest.Adventure.AdventureScreen.TryOpenBag()) return;
         ShowInventory();
         UpdateInventoryUI();
     }

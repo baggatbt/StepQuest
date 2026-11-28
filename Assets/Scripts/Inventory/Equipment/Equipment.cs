@@ -7,6 +7,14 @@ public class Equipment : Item
 {
     [Header("Equipment")]
     public EquipmentType equipmentType;
+    [Min(1)] public int equipmentTier = 1;
+    public string playstyle;
+    public EquipmentStatType enhancementStat;
+    [Min(1)] public int enhancementBonusPerRank = 1;
+    [Min(0)] public int enhancementCap;
+    public MaterialItem enhancementMaterial;
+    public MaterialItem secondaryEnhancementMaterial;
+    [Min(0)] public int sellBaseGold = 1;
 
     [Header("Rolled Stats")]
     public int attackBonus;
@@ -22,6 +30,26 @@ public class Equipment : Item
     [Header("Instance Data")]
     public bool hasBeenRolled;
     public string uniqueInstanceId;
+    [SerializeField] EquipmentInstanceProgress progress;
+
+    public EquipmentRarity Rarity => progress?.rarity ?? EquipmentRarity.Common;
+    public int EnhancementRank => progress?.enhancementRank ?? 0;
+    public bool IsLocked => progress?.locked == true;
+    public string DisplayName => EnhancementRank == 0 ? itemName : itemName + " +" + EnhancementRank;
+    public EquipmentStats Stats => new() { attack = attackBonus, defense = defenseBonus, health = maxHealthBonus,
+        energy = maxEnergyBonus, speed = speedBonus };
+
+    public EquipmentStats DefinitionStats
+    {
+        get
+        {
+            if (guaranteedStatRanges.Count == 0) return Stats;
+            var stats = new EquipmentStats();
+            foreach (var range in guaranteedStatRanges)
+                stats.Add(range.statType, (int)Math.Round(((double)range.minValue + range.maxValue) / 2, MidpointRounding.AwayFromZero));
+            return stats;
+        }
+    }
 
     private void OnValidate()
     {
@@ -62,7 +90,47 @@ public class Equipment : Item
             }
         }
 
+        progress = NewProgress(Stats, EquipmentRarity.Common);
         quantity = 1;
+    }
+
+    internal void Craft(EquipmentRarity rarity, float multiplier, int primaryGain)
+    {
+        var stats = DefinitionStats.WithQuality(multiplier, primaryGain, enhancementStat);
+        LoadRolledData(Guid.NewGuid().ToString("N"), stats.attack, stats.defense, stats.health, stats.energy, stats.speed,
+            NewProgress(stats, rarity));
+    }
+
+    internal EquipmentInstanceProgress CaptureProgress()
+    {
+        EnsureProgress();
+        return progress;
+    }
+
+    internal void EnsureProgress()
+    {
+        if (progress == null || progress.version == 0) progress = NewProgress(Stats, EquipmentRarity.Common);
+    }
+
+    EquipmentInstanceProgress NewProgress(EquipmentStats stats, EquipmentRarity rarity) => new()
+    {
+        version = 1, rarity = rarity, baseStats = stats, enhancementStat = enhancementStat,
+        bonusPerRank = Mathf.Max(1, enhancementBonusPerRank)
+    };
+
+    public EquipmentStats StatsAtRank(int rank) => CaptureProgress().AtRank(rank);
+
+    internal void SetRank(int rank)
+    {
+        EnsureProgress();
+        progress.enhancementRank = rank;
+        SetStats(progress.AtRank(rank));
+    }
+
+    internal void SetLocked(bool locked)
+    {
+        EnsureProgress();
+        progress.locked = locked;
     }
 
     public void AddStat(EquipmentStatType statType, int amount)
@@ -92,19 +160,23 @@ public class Equipment : Item
     }
 
     public string GetStatDescription()
+        => Describe(Stats, "\n");
+
+    public static string Describe(EquipmentStats stats, string separator = " · ")
     {
         List<string> lines = new List<string>();
-
-        if (attackBonus != 0) lines.Add($"+{attackBonus} ATK");
-        if (defenseBonus != 0) lines.Add($"+{defenseBonus} DEF");
-        if (maxHealthBonus != 0) lines.Add($"+{maxHealthBonus} HP");
-        if (maxEnergyBonus != 0) lines.Add($"+{maxEnergyBonus} Energy");
-        if (speedBonus != 0) lines.Add($"+{speedBonus} SPD");
+        Add(stats.attack, "ATK"); Add(stats.defense, "DEF"); Add(stats.health, "HP");
+        Add(stats.energy, "Energy"); Add(stats.speed, "SPD");
 
         if (lines.Count == 0)
             return "No bonus stats.";
 
-        return string.Join("\n", lines);
+        return string.Join(separator, lines);
+
+        void Add(int value, string label)
+        {
+            if (value != 0) lines.Add(value.ToString("+0;-0") + " " + label);
+        }
     }
 
     public void LoadRolledData(
@@ -113,18 +185,23 @@ public class Equipment : Item
         int savedDefense,
         int savedMaxHealth,
         int savedMaxEnergy,
-        int savedSpeed)
+        int savedSpeed,
+        EquipmentInstanceProgress savedProgress = null)
     {
         uniqueInstanceId = savedInstanceId;
         hasBeenRolled = true;
 
-        attackBonus = savedAttack;
-        defenseBonus = savedDefense;
-        maxHealthBonus = savedMaxHealth;
-        maxEnergyBonus = savedMaxEnergy;
-        speedBonus = savedSpeed;
-
+        var oldStats = new EquipmentStats { attack = savedAttack, defense = savedDefense, health = savedMaxHealth,
+            energy = savedMaxEnergy, speed = savedSpeed };
+        progress = savedProgress?.version > 0 ? savedProgress : NewProgress(oldStats, EquipmentRarity.Common);
+        SetStats(progress.AtRank(progress.enhancementRank));
         quantity = 1;
+    }
+
+    void SetStats(EquipmentStats stats)
+    {
+        attackBonus = stats.attack; defenseBonus = stats.defense; maxHealthBonus = stats.health;
+        maxEnergyBonus = stats.energy; speedBonus = stats.speed;
     }
 }
 
@@ -134,15 +211,6 @@ public enum EquipmentType
     Chest,
     Hand,
     Foot
-}
-
-public enum EquipmentStatType
-{
-    Attack,
-    Defense,
-    MaxHealth,
-    MaxEnergy,
-    Speed
 }
 
 [Serializable]

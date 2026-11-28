@@ -100,17 +100,10 @@ else
 
     private void DeleteInventorySaveFile()
     {
-        string filePath = Path.Combine(Application.persistentDataPath, "inventory.json");
-
-        if (File.Exists(filePath))
-        {
-            File.Delete(filePath);
-            Debug.Log("[GameSaveResetter] Deleted inventory save file: " + filePath);
-        }
-        else
-        {
-            Debug.Log("[GameSaveResetter] No inventory save file found.");
-        }
+        string path = Path.Combine(Application.persistentDataPath, "inventory.json");
+        File.Delete(path);
+        File.Delete(path + ".bak");
+        File.Delete(path + ".tmp");
     }
 
     private void ResetRuntimeObjects()
@@ -120,13 +113,8 @@ else
             PlayerData.Instance.level = 1;
             PlayerData.Instance.exp = 0;
             PlayerData.Instance.totalCopper = 0;
-            PlayerData.Instance.inGameSteps = 0;
-            PlayerData.Instance.baselineSteps = 0;
-            PlayerData.Instance.currentSensorTotal = 0;
             PlayerData.Instance.currentStageIndex = 0;
-            PlayerData.Instance.firstTimeLogin = true;
-
-            PlayerData.Instance.SavePlayerData();
+            PlayerData.Instance.ResetSteps();
 
             Debug.Log("[GameSaveResetter] Runtime PlayerData reset.");
         }

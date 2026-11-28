@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using StepQuest.Adventure;
 
 [CreateAssetMenu(fileName = "NewCharacterData", menuName = "Character Data", order = 51)]
 public class CharacterData : ScriptableObject
@@ -56,6 +57,58 @@ public class CharacterData : ScriptableObject
 
     #endregion
 
+    [System.Serializable]
+    private sealed class AppliedTrainingRank
+    {
+        public TrainingCategory category;
+        public int rank;
+        public int bonus;
+    }
+
+    [SerializeField] private List<AppliedTrainingRank> trainingRanks = new();
+
+    public int GetTrainingRank(TrainingCategory category) =>
+        trainingRanks?.Find(entry => entry.category == category)?.rank ?? 0;
+
+    public int GetTrainingBonus(TrainingCategory category) =>
+        trainingRanks?.Find(entry => entry.category == category)?.bonus ?? 0;
+
+    internal bool ClaimTrainingRank(TrainingCategory category, int rank, int bonus)
+    {
+        trainingRanks ??= new();
+        var entry = trainingRanks.Find(saved => saved.category == category);
+        if (rank != (entry?.rank ?? 0) + 1 || bonus <= 0) return false;
+
+        if (entry == null)
+        {
+            entry = new AppliedTrainingRank { category = category };
+            trainingRanks.Add(entry);
+        }
+        entry.rank = rank;
+        entry.bonus += bonus;
+
+        // Hero saves contain effective stats. Apply the new rank's increment once, alongside
+        // its receipt, so load and equipment refresh paths don't apply it again.
+        switch (category)
+        {
+            case TrainingCategory.Strength:
+                attackPower += bonus;
+                break;
+            case TrainingCategory.Endurance:
+                maxHealth += bonus;
+                if (health > 0) health += bonus;
+                break;
+            case TrainingCategory.Defense:
+                defensePower += bonus;
+                break;
+            case TrainingCategory.Agility:
+                speed += bonus;
+                break;
+        }
+        SaveData();
+        return true;
+    }
+
     // ────────────────────────────────────────────────────────────────
     #region Equipment support
 
@@ -74,6 +127,7 @@ public class CharacterData : ScriptableObject
         public EquipmentType slot;
         public int itemID;
         public string uniqueInstanceId;
+        public EquipmentInstanceProgress progress;
 
         public int attackBonus;
         public int defenseBonus;
@@ -185,6 +239,22 @@ public class CharacterData : ScriptableObject
         speed -= eq.speedBonus;
     }
 
+    internal void SetEquippedEnhancement(Equipment gear, int rank)
+    {
+        var before = gear.Stats;
+        gear.SetRank(rank);
+        attackPower += gear.attackBonus - before.attack;
+        defensePower += gear.defenseBonus - before.defense;
+        speed += gear.speedBonus - before.speed;
+        int hp = gear.maxHealthBonus - before.health;
+        int mp = gear.maxEnergyBonus - before.energy;
+        maxHealth += hp;
+        if (health > 0) health = Mathf.Clamp(health + hp, 1, Mathf.Max(1, maxHealth));
+        maxEnergy += mp;
+        energy = Mathf.Clamp(energy + mp, 0, Mathf.Max(0, maxEnergy));
+        SaveEquippedGearToSaveFields();
+    }
+
     private void EnsureEquipmentLists()
     {
         if (equipped == null)
@@ -213,6 +283,7 @@ public class CharacterData : ScriptableObject
                 slot = slot.slot,
                 itemID = eq.itemID,
                 uniqueInstanceId = eq.uniqueInstanceId,
+                progress = eq.CaptureProgress(),
 
                 attackBonus = eq.attackBonus,
                 defenseBonus = eq.defenseBonus,
@@ -286,7 +357,8 @@ public class CharacterData : ScriptableObject
             data.defenseBonus,
             data.maxHealthBonus,
             data.maxEnergyBonus,
-            data.speedBonus
+            data.speedBonus,
+            data.progress
         );
 
         loadedEquipment.quantity = 1;
@@ -347,6 +419,9 @@ public class CharacterData : ScriptableObject
             SkillType.ReflectDamagePassive => new ReflectDamagePassive(),
             SkillType.SpeedBreak => new SpeedBreak(),
             SkillType.HeavySlash => new HeavySlash(),
+            SkillType.ShootArrow => new ShootArrow(),
+            SkillType.WizardBasicAttack => new WizardBasicAttack(),
+            SkillType.FirePillar => new FirePillar(),
             SkillType.BuffmageFireball => BuffmageSkills.Create(skillType),
             SkillType.BuffmageMagicMissile => BuffmageSkills.Create(skillType),
             SkillType.BuffmageMeteor => BuffmageSkills.Create(skillType),
@@ -361,23 +436,27 @@ public class CharacterData : ScriptableObject
 
     public void SaveData()
     {
-        SaveEquippedGearToSaveFields();
-
-        string jsonData = JsonUtility.ToJson(this);
-        PlayerPrefs.SetString("CharacterData_" + heroID, jsonData);
+        PlayerPrefs.SetString("CharacterData_" + heroID, CaptureSave());
         PlayerPrefs.Save();
     }
 
-    public void LoadData()
+    internal string CaptureSave()
+    {
+        SaveEquippedGearToSaveFields();
+        return JsonUtility.ToJson(this);
+    }
+
+    public void LoadData() => RestoreSave(PlayerPrefs.GetString("CharacterData_" + heroID, null));
+
+    internal void RestoreSave(string jsonData)
     {
         Sprite savedHeroIcon = heroIcon;
         Sprite savedFullHeroImage = fullHeroImage;
         GameObject savedSkillTreePanel = skillTreePanel;
 
-        string jsonData = PlayerPrefs.GetString("CharacterData_" + heroID, null);
-
         if (!string.IsNullOrEmpty(jsonData))
         {
+            trainingRanks = new();
             JsonUtility.FromJsonOverwrite(jsonData, this);
         }
 
@@ -464,6 +543,7 @@ public class CharacterData : ScriptableObject
 
     public void ResetKnightToDefaults()
     {
+        trainingRanks = new();
         heroID = "Knight";
 
         heroLevel = 1;
@@ -498,7 +578,8 @@ public class CharacterData : ScriptableObject
 
         AvailableSkills = new List<SkillType>
         {
-            SkillType.Slash
+            SkillType.Slash,
+            SkillType.HeavySlash
         };
 
         LockedSkills = new List<SkillType>
@@ -509,7 +590,7 @@ public class CharacterData : ScriptableObject
             SkillType.SpeedBreak
         };
 
-        equippedSkills = new List<SkillType>();
+        equippedSkills = new List<SkillType>(AvailableSkills);
 
         knightSlashModifier = KnightSlashModifier.None;
         knightPassive = KnightPassive.None;

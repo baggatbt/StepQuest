@@ -16,6 +16,10 @@ public class EquipmentCraftingRecipe : ScriptableObject
     [Header("Costs")]
     public List<EquipmentMaterialCost> materialCosts = new List<EquipmentMaterialCost>();
 
-    public int goldCost = 0;
-    public int stepCost = 0;
+    [Min(0)] public int goldCost;
+    public string requiredDungeonId;
+    public string requiredHuntId;
+
+    public bool IsUnlocked => (string.IsNullOrEmpty(requiredDungeonId) || StepQuest.Adventure.DungeonProgress.IsCompleted(requiredDungeonId)) &&
+        (string.IsNullOrEmpty(requiredHuntId) || StepQuest.Adventure.HuntProgress.IsCompleted(requiredHuntId));
 }

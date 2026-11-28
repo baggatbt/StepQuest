@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using StepQuest.Adventure;
 
 [Serializable]
 public class Knight : Companion
@@ -26,30 +27,17 @@ private const int BASE_SPEED = 4;
 
         InitializeSkillsBasedOnLevel();
         UpdateStats();
-        SaveCharacterData();
     }
 
     public override void InitializeSkillsBasedOnLevel()
     {
         availableSkills.Clear();
-
-        AddAvailableSkill(SkillType.Slash);
-        TryAutoEquipSkill(SkillType.Slash);
-        
-
-        // Level 3 unlock CHANGED TO DEFAULT FOR TESTING
+        bool needsDefaultLoadout = characterData?.equippedSkills is not { Count: > 0 };
+        AddAvailableSkill(SkillType.Slash, needsDefaultLoadout);
         if (heroLevel >= 1)
-        {
-            AddAvailableSkill(SkillType.HeavySlash);
-            TryAutoEquipSkill(SkillType.HeavySlash);
-        }
-
-        // Level 2 unlock
+            AddAvailableSkill(SkillType.HeavySlash, needsDefaultLoadout);
         if (heroLevel >= 2)
-        {
-            AddAvailableSkill(SkillType.TripleHit);
-            TryAutoEquipSkill(SkillType.TripleHit);
-        }
+            AddAvailableSkill(SkillType.TripleHit, needsDefaultLoadout);
 
         ValidateEquippedSkills();
 
@@ -64,10 +52,12 @@ private const int BASE_SPEED = 4;
             Debug.Log($"[Knight] Equipped skills: {string.Join(", ", characterData.equippedSkills)}");
     }
 
-    private void AddAvailableSkill(SkillType skill)
+    private void AddAvailableSkill(SkillType skill, bool needsDefaultLoadout)
     {
-        if (!availableSkills.Contains(skill))
-            availableSkills.Add(skill);
+        availableSkills.Add(skill);
+        // New unlocks can fill free slots. Rebuilding combat skills preserves a chosen loadout.
+        if (needsDefaultLoadout || characterData?.AvailableSkills?.Contains(skill) != true)
+            TryAutoEquipSkill(skill);
     }
 
     private void TryAutoEquipSkill(SkillType skill)
@@ -109,23 +99,26 @@ private const int BASE_SPEED = 4;
     ApplyKnightPathStatBonuses();
     ApplyKnightPassiveStatBonuses();
 
-    // If this is a brand-new character or health is invalid, fill health.
-    if (health <= 0)
+    // These four stats were rebuilt from their base values above. Energy still includes
+    // its equipment bonus from CharacterData and must not receive it again.
+    if (characterData != null)
     {
-        health = maxHealth;
+        maxHealth += characterData.GetTrainingBonus(TrainingCategory.Endurance);
+        attackPower += characterData.GetTrainingBonus(TrainingCategory.Strength);
+        defensePower += characterData.GetTrainingBonus(TrainingCategory.Defense);
+        speed += characterData.GetTrainingBonus(TrainingCategory.Agility);
+        foreach (var item in characterData.GetEquippedDictionary().Values)
+        {
+            maxHealth += item.maxHealthBonus;
+            attackPower += item.attackBonus;
+            defensePower += item.defenseBonus;
+            speed += item.speedBonus;
+        }
     }
-    // If max HP increased from leveling, add the difference to current HP.
-    else if (maxHealth > previousMaxHealth && previousMaxHealth > 0)
-    {
-        int hpGained = maxHealth - previousMaxHealth;
-        health += hpGained;
-        health = Mathf.Clamp(health, 1, maxHealth);
-    }
-    // If max HP somehow went down, clamp current HP.
-    else if (health > maxHealth)
-    {
-        health = maxHealth;
-    }
+
+    if (health > 0 && previousMaxHealth > 0)
+        health += Mathf.Max(0, maxHealth - previousMaxHealth);
+    health = Mathf.Clamp(health, 0, maxHealth);
 }
 
     private void ApplyKnightPathStatBonuses()
@@ -164,7 +157,7 @@ private const int BASE_SPEED = 4;
         }
     }
 
-    public override void LevelUp()
+    public override void LevelUp(bool save = true)
     {
         while (heroExp >= ExpToNextLevel(heroLevel))
         {
@@ -178,7 +171,7 @@ private const int BASE_SPEED = 4;
 
             CheckMilestoneUnlocks();
 
-            SaveCharacterData();
+            if (save) SaveCharacterData();
 
             Debug.Log($"[Knight] Leveled up to {heroLevel}");
         }

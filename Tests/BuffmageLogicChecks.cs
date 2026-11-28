@@ -7,6 +7,13 @@ public static class BuffmageLogicChecks
     { checks++; if (!condition) throw new Exception(message); }
     public static void Main()
     {
+        StepLedgerChecks.Run();
+        TrainingLedgerChecks.Run();
+        FarmAssignmentChecks.Run();
+        IdleFarmLedgerChecks.Run();
+        CreatureLedgerChecks.Run();
+        DungeonRunChecks.Run();
+        EquipmentProgressionChecks.Run();
         var charge = new ChargeTimingSettings();
         Check(ActionTimingRules.Charge(0, charge) == TimingEventResult.Early, "A quick tap still throws an early book.");
         Check(ActionTimingRules.Charge(.899f, charge) == TimingEventResult.Early, "Before gold is early.");

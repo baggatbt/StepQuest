@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using StepQuest.Adventure;
 
 public class RunLootPanelUI : MonoBehaviour
 {
@@ -54,6 +55,68 @@ public class RunLootPanelUI : MonoBehaviour
         gameObject.SetActive(true);
     }
 
+    public void ShowHunt(HuntDefinition hunt, bool firstClear, bool rewardDelivered)
+    {
+        Show();
+        if (rewardDelivered)
+        {
+            AddRow().Bind(hunt.material, hunt.materialQuantity);
+            var creature = CreatureProgress.Find(hunt.Enemy?.enemyID);
+            if (creature != null && hunt.familiarity > 0)
+            {
+                var familiarity = AddRow();
+                familiarity.Bind(null, hunt.familiarity);
+                if (familiarity.nameText != null) familiarity.nameText.text = creature.displayName + " familiarity";
+            }
+            if (!firstClear) return;
+        }
+
+        var notice = AddRow();
+        notice.Bind(null, 0);
+        if (notice.nameText != null)
+            notice.nameText.text = rewardDelivered ? "First clear" : "Rewards pending";
+        if (notice.countText != null) notice.countText.text = "";
+        if (rewardDelivered && hunt.firstClearRecipe != null)
+            AddNotice("Recipe unlocked · " + hunt.firstClearRecipe.recipeName);
+        if (rewardDelivered && GameManager.Instance != null)
+            foreach (var hero in GameManager.Instance.RecruitsForHunt(hunt.id)) AddNotice("Recruited " + hero);
+    }
+
+    private RunLootRowUI AddRow()
+    {
+        var row = Instantiate(rowPrefab, contentRoot);
+        _spawned.Add(row.gameObject);
+        return row;
+    }
+
+    public void ShowDungeon(DungeonDefinition dungeon, DungeonEncounter encounter, bool boss, bool firstClear, bool delivered)
+    {
+        Show();
+        if (!delivered) { AddNotice("Rewards waiting to save"); return; }
+        AddRow().Bind(encounter.material, encounter.materialQuantity);
+        if (firstClear)
+        {
+            if (!string.IsNullOrEmpty(dungeon.recruitDisplayName)) AddNotice("Recruited " + dungeon.recruitDisplayName);
+            if (dungeon.rewardRecipe != null) AddNotice("Recipe unlocked · " + dungeon.rewardRecipe.recipeName);
+            if (HeroTraining.UnlocksSecondSlot(dungeon.id)) AddNotice("Second training slot unlocked");
+        }
+        else AddNotice(boss ? "Dungeon cleared" : "Checkpoint saved");
+    }
+
+    public void ShowDungeonNotice(string message)
+    {
+        Show();
+        AddNotice(message);
+    }
+
+    private void AddNotice(string message)
+    {
+        var row = AddRow();
+        row.Bind(null, 0);
+        if (row.nameText != null) row.nameText.text = message;
+        if (row.countText != null) row.countText.text = "";
+    }
+
     public void Hide()
     {
         if (cg != null)
@@ -73,8 +136,12 @@ public class RunLootPanelUI : MonoBehaviour
     void Rebuild()
     {
         // clear old
-        for (int i = 0; i < _spawned.Count; i++)
-            if (_spawned[i] != null) Destroy(_spawned[i]);
+        foreach (var row in _spawned)
+        {
+            if (row == null) continue;
+            row.SetActive(false);
+            Destroy(row);
+        }
         _spawned.Clear();
 
         var gm = GameManager.Instance;
@@ -93,9 +160,7 @@ public class RunLootPanelUI : MonoBehaviour
         {
             if (stack.item == null || stack.quantity <= 0) continue;
 
-            var row = Instantiate(rowPrefab, contentRoot);
-            row.Bind(stack.item, stack.quantity);
-            _spawned.Add(row.gameObject);
+            AddRow().Bind(stack.item, stack.quantity);
         }
 
         // buttons

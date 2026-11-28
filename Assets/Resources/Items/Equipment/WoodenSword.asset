@@ -20,6 +20,13 @@ MonoBehaviour:
   quantity: 1
   stepCostToProduce: 0
   materialRequirements: []
+  equipmentTier: 1
+  playstyle: Balanced weapon
+  enhancementStat: 0
+  enhancementBonusPerRank: 1
+  enhancementMaterial: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+  secondaryEnhancementMaterial: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+  sellBaseGold: 1
   equipmentType: 2
   attackBonus: 1
   defenseBonus: 0
@@ -28,16 +35,9 @@ MonoBehaviour:
   speedBonus: 0
   guaranteedStatRanges:
   - statType: 0
-    minValue: 1
-    maxValue: 3
-  secretStatRanges:
-  - statType: 4
-    minValue: 1
+    minValue: 2
     maxValue: 2
-    chancePercent: 5
-  - statType: 2
+  - statType: 1
     minValue: 1
-    maxValue: 2
-    chancePercent: 10
-  hasBeenRolled: 0
-  uniqueInstanceId: 
+    maxValue: 1
+  secretStatRanges: []

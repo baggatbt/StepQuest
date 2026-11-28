@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e78fd6b48447a946b8d5e0a80c9c191, type: 3}
+  m_Name: IronMaul
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentCraftingRecipe
+  recipeName: Iron Maul
+  description: Heavy weapon.
+  resultEquipmentTemplate: {fileID: 11400000, guid: cd934a24bdef4b5f82ff54b4696139ff, type: 2}
+  materialCosts:
+  - item: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+    amount: 4
+  goldCost: 14
+  requiredHuntId:
+  requiredDungeonId: old-watchtower

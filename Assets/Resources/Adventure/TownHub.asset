@@ -12,11 +12,176 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad7f4155942b42c4b18ab9f2d447a754, type: 3}
   m_Name: TownHub
   m_EditorClassIdentifier: Assembly-CSharp::StepQuest.Adventure.TownHubDefinition
-  randomBattleStepCost: 100
-  randomEncounterStageIds:
-  - 1.1
-  shop:
-  - equipment: {fileID: 11400000, guid: f2a3910725cc1be4f83db3fc01ccc8f6, type: 2}
-    copperPrice: 15
-  - equipment: {fileID: 11400000, guid: 05a0a3e6316fc9f4aad171bae4b10dfc, type: 2}
-    copperPrice: 10
+  hunts:
+  - id: forest-road
+    title: Forest Road
+    minimumHeroes: 1
+    maximumHeroes: 1
+    idleYieldSteps: 1800
+    stageId: 1.1
+    requiredHuntId:
+    enemyPrefab: {fileID: 6178202463525426479, guid: 5171b942c59fa9d41bba4a218f810ee3, type: 3}
+    difficulty: Easy
+    stepCost: 80
+    experience: 36
+    gold: 5
+    material: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+    materialQuantity: 1
+    familiarity: 1
+  - id: creek-bank
+    title: Creek Bank
+    minimumHeroes: 1
+    maximumHeroes: 1
+    idleYieldSteps: 2100
+    stageId: 1.6
+    requiredHuntId: forest-road
+    enemyPrefab: {fileID: 8068589428734277748, guid: 27bf31f6833d5b742a6b7841e983dd6b, type: 3}
+    difficulty: Easy
+    stepCost: 110
+    experience: 48
+    gold: 7
+    material: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+    materialQuantity: 1
+    familiarity: 1
+  - id: mushroom-grove
+    title: Mushroom Grove
+    minimumHeroes: 1
+    maximumHeroes: 1
+    idleYieldSteps: 2400
+    stageId: hunt.mushroom
+    requiredHuntId: forest-road
+    enemyPrefab: {fileID: 7240057796284375691, guid: 73b9f837c05cd6542995bd5d71de3c2f, type: 3}
+    difficulty: Moderate
+    stepCost: 140
+    experience: 62
+    gold: 9
+    material: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+    materialQuantity: 1
+    familiarity: 1
+  - id: briar-crossing
+    title: Briar Crossing
+    minimumHeroes: 1
+    maximumHeroes: 2
+    stageId: hunt.briar
+    requiredHuntId:
+    requiredDungeonId: old-watchtower
+    enemyPrefab: {fileID: 6178202463525426479, guid: 5171b942c59fa9d41bba4a218f810ee3, type: 3}
+    difficulty: Hard
+    stepCost: 175
+    experience: 82
+    gold: 12
+    material: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+    materialQuantity: 2
+    familiarity: 1
+  - id: flooded-meadow
+    title: Flooded Meadow
+    minimumHeroes: 1
+    maximumHeroes: 1
+    idleYieldSteps: 3200
+    stageId: hunt.meadow
+    requiredHuntId: briar-crossing
+    requiredDungeonId: old-watchtower
+    enemyPrefab: {fileID: 8068589428734277748, guid: 27bf31f6833d5b742a6b7841e983dd6b, type: 3}
+    difficulty: Hard
+    stepCost: 195
+    experience: 105
+    gold: 15
+    material: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+    materialQuantity: 2
+    familiarity: 1
+  - id: spore-hollow
+    title: Spore Hollow
+    minimumHeroes: 1
+    maximumHeroes: 2
+    stageId: hunt.hollow
+    requiredHuntId: briar-crossing
+    requiredDungeonId: old-watchtower
+    enemyPrefab: {fileID: 7240057796284375691, guid: 73b9f837c05cd6542995bd5d71de3c2f, type: 3}
+    difficulty: Hard
+    stepCost: 220
+    experience: 128
+    gold: 18
+    material: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+    materialQuantity: 2
+    familiarity: 1
+  - id: briar-captain
+    title: Briar Captain
+    minimumHeroes: 2
+    maximumHeroes: 3
+    stageId: elite.briar
+    requiredHuntId: briar-crossing
+    minimumKnightLevel: 8
+    firstClearRecipe: {fileID: 11400000, guid: 52c76f7e659847fda7ff4a47361f9464, type: 2}
+    disableFarming: 1
+    enemyPrefab: {fileID: 6178202463525426479, guid: 5171b942c59fa9d41bba4a218f810ee3, type: 3}
+    difficulty: Elite
+    stepCost: 270
+    experience: 175
+    gold: 23
+    material: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+    materialQuantity: 3
+    familiarity: 2
+  idleFarmTargets:
+  - {steps: 2000, completionBonus: 20}
+  - {steps: 5000, completionBonus: 60}
+  - {steps: 10000, completionBonus: 120}
+  dungeons:
+  - id: old-watchtower
+    title: Old Watchtower
+    minimumHeroes: 1
+    maximumHeroes: 2
+    requiredHuntId: forest-road
+    stepCost: 400
+    recruitHeroId: Buffmage
+    recruitDisplayName: Buff Mage
+    bossPrefab: {fileID: 6770425177949068552, guid: 31aa6a97dae86bd428046c3b7cf6daa7, type: 3}
+    rewardRecipe: {fileID: 11400000, guid: 9f0e6ca813a9483497f84de439f13c39, type: 2}
+    encounters:
+    - stageId: watchtower.patrol
+      title: Goblin Patrol
+      experience: 48
+      gold: 6
+      material: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+      materialQuantity: 1
+    - stageId: hunt.mushroom
+      title: Overgrown Stair
+      experience: 64
+      gold: 9
+      material: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+      materialQuantity: 1
+    - stageId: watchtower.boss
+      title: Elite Goblin
+      experience: 112
+      gold: 20
+      material: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+      materialQuantity: 2
+  - id: sunken-ruins
+    title: Sunken Ruins
+    minimumHeroes: 2
+    maximumHeroes: 3
+    requiredHuntId: spore-hollow
+    stepCost: 620
+    bossPrefab: {fileID: 5550782466558478233, guid: 646974fcd7414c4499fb5ac90141176b, type: 3}
+    rewardRecipe: {fileID: 11400000, guid: d3c426cf48ee4c46859ff34d330f46d4, type: 2}
+    encounters:
+    - stageId: hunt.meadow
+      title: Flooded Approach
+      experience: 92
+      gold: 13
+      material: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+      materialQuantity: 2
+    - stageId: ruins.guard
+      title: Spore Gallery
+      experience: 128
+      gold: 17
+      material: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+      materialQuantity: 2
+    - stageId: ruins.boss
+      title: Mossheart
+      experience: 218
+      gold: 28
+      material: {fileID: 11400000, guid: 023e4bd9727a6744b820c88789971e35, type: 2}
+      materialQuantity: 3
+  regions:
+  - {fileID: 11400000, guid: a8e0f58828ee4441be633f100d3bb56a, type: 2}
+  training: {fileID: 11400000, guid: 0987acd1f8994f07b461eee89c3adf3b, type: 2}

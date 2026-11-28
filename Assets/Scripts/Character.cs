@@ -34,6 +34,7 @@ public partial class Character : MonoBehaviour
     [Header("Visuals")]
     public SpriteRenderer spriteRenderer;
     public Animator animator;
+    [SerializeField] string hurtAnimationTrigger = "IsHurtTrigger";
 
     [Header("State")]
     public bool isAttacking = false;
@@ -173,20 +174,18 @@ public partial class Character : MonoBehaviour
 
         // Apply health change
         health = Mathf.Max(0, health - finalDamage);
-        BattleManager bm = FindObjectOfType<BattleManager>();
-if (bm != null && this.CompareTag("Enemy"))
-{
-    bm.PopupEnemyHealthBar(this);
-}
-
-        // Enemy shared hurt trigger (keep your current behavior)
-        EnemyIsHit();
+        if (CompareTag("Enemy"))
+        {
+            var battle = FindFirstObjectByType<BattleManager>();
+            if (battle != null) battle.PopupEnemyHealthBar(this);
+            EnemyIsHit();
+        }
 
         if (finalDamage >= 1)
         {
             if (!didBlock && animator != null)
             {
-                animator.SetTrigger("IsHurtTrigger");
+                if (!string.IsNullOrEmpty(hurtAnimationTrigger)) animator.SetTrigger(hurtAnimationTrigger);
                 DoKnockback(this.transform, attacker.transform);
                 StartCoroutine(TintRed());
             }
@@ -262,9 +261,9 @@ if (bm != null && this.CompareTag("Enemy"))
 
         Collider2D myCollider = GetComponent<Collider2D>();
         Collider2D targetCollider = attackTarget.GetComponent<Collider2D>();
-        if (myCollider == null || targetCollider == null)
+        if (rb == null || myCollider == null || targetCollider == null)
         {
-            Debug.LogWarning("Missing Collider2D on self or target.");
+            Debug.LogWarning("Battle movement requires a Rigidbody2D and colliders on both actors.");
             yield break;
         }
 
@@ -282,15 +281,7 @@ if (bm != null && this.CompareTag("Enemy"))
 
         Vector2 finalDestination = targetPos - direction * desiredDistance;
 
-        while (Vector2.Distance(currentPos, finalDestination) > 0.05f)
-        {
-            Vector2 newPos = Vector2.MoveTowards(currentPos, finalDestination, movementSpeed * Time.deltaTime);
-            rb.MovePosition(newPos);
-            yield return null;
-            currentPos = rb.position;
-        }
-
-        transform.position = new Vector3(finalDestination.x, finalDestination.y, transform.position.z);
+        yield return MoveBodyTo(finalDestination, 0.05f);
 
         animator.ResetTrigger("MovementAnimationTrigger");
         animator.SetTrigger("StopMovementAnimationTrigger");
@@ -301,28 +292,33 @@ if (bm != null && this.CompareTag("Enemy"))
 
     public IEnumerator ReturnToPosition()
     {
+        if (rb == null) yield break;
         animator.ResetTrigger("StopMovementAnimationTrigger");
         animator.SetTrigger("MovementAnimationTrigger");
         isMoving = true;
 
-        Vector2 currentPos = rb.position;
-        Vector2 targetPos = new Vector2(originalPosition.x, originalPosition.y);
-
-        while (Vector2.Distance(currentPos, targetPos) > 0.1f)
-        {
-            Vector2 newPos = Vector2.MoveTowards(currentPos, targetPos, movementSpeed * Time.deltaTime);
-            rb.MovePosition(newPos);
-            yield return null;
-            currentPos = rb.position;
-        }
-
-        transform.position = new Vector3(targetPos.x, targetPos.y, transform.position.z);
+        yield return MoveBodyTo(originalPosition, 0.1f);
 
         animator.ResetTrigger("MovementAnimationTrigger");
         animator.SetTrigger("StopMovementAnimationTrigger");
         isMoving = false;
 
         yield return null;
+    }
+
+    private IEnumerator MoveBodyTo(Vector2 destination, float tolerance)
+    {
+        var physicsTick = new WaitForFixedUpdate();
+        float speed = Mathf.Max(0.01f, movementSpeed);
+        float deadline = Time.time + Vector2.Distance(rb.position, destination) / speed + 0.5f;
+        while (Time.time < deadline && Vector2.Distance(rb.position, destination) > tolerance)
+        {
+            rb.MovePosition(Vector2.MoveTowards(rb.position, destination, speed * Time.fixedDeltaTime));
+            yield return physicsTick;
+        }
+
+        // A blocked approach must still hand control back to the turn resolver.
+        rb.position = destination;
     }
 
     // ---------------------------
@@ -459,11 +455,9 @@ if (bm != null && this.CompareTag("Enemy"))
 
     if (this is Enemy enemy)
     {
-        if (!enemy.objectiveKillRegistered)
-        {
-            enemy.objectiveKillRegistered = true;
-            GuildObjectiveManager.Instance?.RegisterEnemyDefeated(enemy);
-        }
+        if (enemy.deathProcessed) return;
+        enemy.deathProcessed = true;
+        GuildObjectiveManager.Instance?.RegisterEnemyDefeated(enemy);
 
         if (enemy.enemyDeathEffect != null)
             enemy.enemyDeathEffect.TriggerExplosion();

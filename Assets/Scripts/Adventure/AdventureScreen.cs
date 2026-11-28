@@ -19,108 +19,57 @@ namespace StepQuest.Adventure
         [SerializeField] GameObject nodePanelTemplate;
         [SerializeField] Button buttonTemplate;
         static AdventureScreen current;
-        static Vector2 savedMapPosition;
-        static bool hasMapPosition;
-        Button.ButtonClickedEvent originalForestClick;
         GameObject modal;
         Transform content;
         Transform actionFooter;
+        RectTransform panelHeader, panelViewport;
         RpgUi ui;
-        TMP_Text townBadge, forestBadge;
         float UiScale => Mathf.Max(1f, ((RectTransform)transform).rect.width / 480f);
-        TMP_FontAsset font;
-        Color textColor = Color.white;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetRuntime() { current = null; hasMapPosition = false; }
+        static void ResetRuntime() => current = null;
         IEnumerator Start()
         {
             current = this;
             yield return null;
-            if (dialogue == null || travelMap == null || townNode == null || forestNode == null || nodePanelTemplate == null)
-            { Debug.LogError("Quest integration needs its existing travel UI references assigned.", this); yield break; }
+            if (townView == null || townHub == null)
+            { Debug.LogError("Bramble Village needs its view and hub definition assigned.", this); yield break; }
             ui = new RpgUi(UiScale);
-            font = ui.Font; textColor = ui.Theme.light;
-            townBadge = Badge(townNode.transform, OpenTown);
-            forestBadge = Badge(forestNode.transform, OpenForest);
-            originalForestClick = forestNode.onClick;
-            forestNode.onClick = new Button.ButtonClickedEvent();
-            forestNode.onClick.AddListener(() =>
-            {
-                if (AdventureProgress.State == StoryQuestState.Complete) originalForestClick.Invoke();
-                else OpenForest();
-            });
-            townNode.gameObject.SetActive(true);
-            if (mayorButton != null)
-            {
-                mayorButton.gameObject.SetActive(true);
-                mayorButton.onClick = new Button.ButtonClickedEvent();
-                mayorButton.onClick.AddListener(OpenMayor);
-            }
-            else Debug.LogError("The mayor map location is not assigned. Run StepQuest > Repair quest location wiring.", this);
-            townNode.onClick = new Button.ButtonClickedEvent();
-            townNode.onClick.AddListener(OpenTown);
-            RefreshMarkers();
             InitializeTownHub();
-            if (AdventureProgress.ConsumeTravelReturn())
-            {
-                OpenTravelMap();
-                yield return null;
-                Canvas.ForceUpdateCanvases();
-                if (hasMapPosition) travelMap.content.anchoredPosition = savedMapPosition;
-            }
+            OpenTown();
+            if (OverworldVisit.TryTake(out var visit)) OpenAdventureMap(visit: visit);
+            else ShowFirstVisitGuide();
         }
-        void OnDestroy() { if (current == this) current = null; ui?.Dispose(); }
-        void Update()
+        void OnDestroy()
         {
-            if (modal != null && !travelMap.gameObject.activeInHierarchy && !townView.activeInHierarchy) Close();
+            SaveMapPosition();
+            ReleaseMapIcons();
+            PlayerData.OnStepBalanceChanged -= RefreshStepDisplays;
+            PlayerData.OnGoldBalanceChanged -= RefreshGoldBalance;
+            if (current == this) current = null;
+            ui?.Dispose();
         }
         public static bool OwnsQuestNode(Node node)
         {
             return current != null && current.forestNode != null && node.gameObject == current.forestNode.gameObject
                 && AdventureProgress.State != StoryQuestState.Complete;
         }
-        public static void RememberTravelMap()
-        {
-            if (current == null || current.travelMap == null) return;
-            savedMapPosition = current.travelMap.content.anchoredPosition; hasMapPosition = true;
-        }
         public static bool OpenTravelMap()
         {
-            if (current == null || current.travelMap == null) return false;
-            current.Close();
-            if (current.townView != null) current.townView.SetActive(false);
-            current.CloseTownOverlays();
-            current.travelMap.gameObject.SetActive(true);
-            current.locationRoot.SetActive(true);
-            current.locationSelect.SetActive(false);
-            current.RefreshMarkers();
+            if (current == null || current.townHub == null) return false;
+            current.ShowAdventureMap();
             return true;
         }
         void OpenTown()
         {
             Close();
-            travelMap.gameObject.SetActive(false);
+            if (travelMap != null) travelMap.gameObject.SetActive(false);
             townView.SetActive(true);
             CloseTownOverlays();
         }
         public void OpenMayor()
         {
             ShowNode(EntryNode());
-        }
-        TMP_Text Badge(Transform location, UnityEngine.Events.UnityAction onClick)
-        {
-            var button = MakeButton(location, "!", onClick);
-            var rect = button.GetComponent<RectTransform>(); rect.anchorMin = rect.anchorMax = new Vector2(.85f, .88f); rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(100, 100);
-            return button.GetComponentInChildren<TMP_Text>();
-        }
-        void RefreshMarkers()
-        {
-            if (townBadge == null || forestBadge == null) return;
-            townBadge.text = AdventureProgress.State == StoryQuestState.Won ? "!" : "?";
-            townBadge.transform.parent.gameObject.SetActive(AdventureProgress.State == StoryQuestState.Available || AdventureProgress.State == StoryQuestState.Won);
-            forestBadge.text = "!";
-            forestBadge.transform.parent.gameObject.SetActive(AdventureProgress.State == StoryQuestState.Accepted);
         }
         void OpenForest()
         {
@@ -162,7 +111,6 @@ namespace StepQuest.Adventure
                     if (choice.action == DialogueAction.AcceptQuest) AdventureProgress.Accept();
                     if (choice.action == DialogueAction.ClaimReward && !AdventureProgress.Claim(dialogue.copperReward))
                     { Label("Reward is not available yet.", 24); return; }
-                    RefreshMarkers();
                     if (string.IsNullOrEmpty(choice.nextNode)) Close(); else ShowNode(choice.nextNode);
                 });
             }
@@ -172,15 +120,20 @@ namespace StepQuest.Adventure
         {
             Close();
             ui.Scale = UiScale;
+            footerHeight = Mathf.Max(56, footerHeight);
             // Block taps through the window while retaining the existing home Canvas.
             modal = Image("Adventure overlay", transform, null).gameObject;
-            modal.GetComponent<Image>().color = new Color(0.06f, .05f, .05f, .82f);
+            var veil = ui.Theme.ink;
+            veil.a = .90f;
+            modal.GetComponent<Image>().color = veil;
             modal.transform.SetAsLastSibling();
             var window = ui.Panel(modal.transform, "RPG window");
-            window.gameObject.AddComponent<RpgSafeWindow>();
+            ui.ApplyFrame(window, ui.Surface);
+            window.gameObject.AddComponent<RpgSafeWindow>().SetBounds(new Vector2(.025f, .035f), new Vector2(.975f, .965f));
             var viewport = Rect("Viewport", window.transform);
-            viewport.offsetMin = new Vector2(12, 12 + footerHeight) * UiScale;
-            viewport.offsetMax = new Vector2(-12, -12) * UiScale;
+            panelViewport = viewport;
+            viewport.offsetMin = new Vector2(15, 16 + footerHeight) * UiScale;
+            viewport.offsetMax = new Vector2(-15, -14) * UiScale;
             viewport.gameObject.AddComponent<RectMask2D>();
             var hit = viewport.gameObject.AddComponent<Image>(); hit.color = Color.clear;
             var scroll = viewport.gameObject.AddComponent<ScrollRect>(); scroll.viewport = viewport; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
@@ -188,20 +141,28 @@ namespace StepQuest.Adventure
             ui.Stack(body, 5, ui.Theme.spacing);
             body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = body; content = body;
-            if (footerHeight > 0)
-            {
-                var footer = Rect("Fixed actions", window.transform);
-                footer.anchorMax = new Vector2(1, 0);
-                footer.offsetMin = new Vector2(17, 12) * UiScale;
-                footer.offsetMax = new Vector2(-17, 12 + footerHeight) * UiScale;
-                ui.Stack(footer, 0, 6); actionFooter = footer;
-            }
+            var footer = Rect("Fixed actions", window.transform);
+            footer.anchorMax = new Vector2(1, 0);
+            footer.offsetMin = new Vector2(15, 12) * UiScale;
+            footer.offsetMax = new Vector2(-15, 12 + footerHeight) * UiScale;
+            ui.Stack(footer, 0, 6); actionFooter = footer;
+            panelHeader = Rect("Panel heading", window.transform);
+            panelHeader.anchorMin = new Vector2(0, 1);
+            panelHeader.offsetMin = new Vector2(20, -66) * UiScale;
+            panelHeader.offsetMax = new Vector2(-20, -8) * UiScale;
         }
         void Close()
         {
-            explorationButton = null; explorationBalance = null; explorationStatus = null;
+            CloseOverworld();
+            ResetIdleDisplay();
+            ResetTrainingDisplay();
+            ResetCreatureDisplay();
+            ResetWalkingDisplay();
+            skillPopup = null;
+            panelHeader = panelViewport = null;
             actionFooter = null;
             if (modal != null) { modal.SetActive(false); Destroy(modal); modal = null; }
+            RefreshTownBalance();
         }
         void Art(Sprite sprite, float height, bool fillWidth = false)
         {
@@ -223,20 +184,40 @@ namespace StepQuest.Adventure
             image.rectTransform.offsetMin = Vector2.one * 8 * UiScale;
             image.rectTransform.offsetMax = Vector2.one * -8 * UiScale;
         }
-        void Label(string value, float size)
+        TMP_Text Label(string value, float size)
         {
-            var t = Text(content, value, Mathf.Min(size, 30));
-            t.gameObject.AddComponent<LayoutElement>().minHeight = (Mathf.Min(size, 30) + 8) * UiScale;
-            if (size < 28) t.color = ui.Theme.muted;
+            if (size >= 30 && panelHeader != null && panelHeader.childCount == 0)
+            {
+                var heading = ui.Text(panelHeader, value, 34, ui.Theme.light);
+                heading.alignment = TextAlignmentOptions.MidlineLeft;
+                heading.enableAutoSizing = true;
+                heading.fontSizeMin = 22 * UiScale;
+                heading.fontSizeMax = 34 * UiScale;
+                heading.textWrappingMode = TextWrappingModes.NoWrap;
+                heading.overflowMode = TextOverflowModes.Ellipsis;
+                panelViewport.offsetMax = new Vector2(-15, -70) * UiScale;
+                return heading;
+            }
+            var t = ui.Body(content, value, Mathf.Min(size, 26), size >= 28 ? ui.Theme.light : ui.Theme.muted);
+            t.gameObject.AddComponent<LayoutElement>().minHeight = (Mathf.Min(size, 26) + 6) * UiScale;
+            return t;
         }
         Button MakeButton(Transform parent, string title, UnityEngine.Events.UnityAction action)
         {
-            return ui.Button(parent, title, action,
-                title.StartsWith("Back") || title == "Close" ? RpgButtonKind.Navigation : RpgButtonKind.Secondary);
+            bool back = title.StartsWith("Back") || title == "Close";
+            if (back && parent == content && actionFooter != null) parent = actionFooter;
+            return ui.Button(parent, title, action, back ? RpgButtonKind.Navigation : RpgButtonKind.Secondary);
         }
         TMP_Text Text(Transform parent, string value, float size)
         {
             return ui.Text(parent, value, size);
+        }
+        void GoldLine(long balance, int? cost = null)
+        {
+            string amount = balance.ToString("N0") + (cost.HasValue ? " / " + cost.Value.ToString("N0") : "");
+            var value = ui.IconValue(content, "Gold", ui.Theme.copperIcon, amount, 24,
+                cost.HasValue && balance < cost.Value ? ui.Theme.warning : ui.Theme.light);
+            ui.Height((RectTransform)value.transform.parent, 36);
         }
         static Image Image(string name, Transform parent, Sprite sprite)
         { var rect = Rect(name, parent); var image = rect.gameObject.AddComponent<Image>(); image.sprite = sprite; return image; }

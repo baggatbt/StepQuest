@@ -47,13 +47,15 @@ public static class RpgUiPreview
         }
     }
 
-    [MenuItem("StepQuest/UI/Capture exploration previews")]
+    [MenuItem("StepQuest/UI/Capture overworld previews")]
     public static void Capture()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before capturing previews.");
         CapturePortrait(1080, 1920);
         CapturePortrait(720, 1600);
-        Debug.Log("Exploration previews saved to Logs/RpgUi-1080x1920.png and Logs/RpgUi-720x1600.png. The isolated preview has no saved party, so the battle action is disabled.");
+        CapturePortrait(1080, 1920, detail: true);
+        CapturePortrait(720, 1600, detail: true);
+        Debug.Log("Overworld and encounter previews saved to Logs.");
     }
 
     static void Set(AdventureScreen screen, string name, object value)
@@ -65,10 +67,18 @@ public static class RpgUiPreview
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before capturing previews.");
         CapturePortrait(1080, 1920, true);
         CapturePortrait(720, 1600, true);
-        Debug.Log("Town previews saved to Logs/TownUi-1080x1920.png and Logs/TownUi-720x1600.png. Existing global HUD/navigation are outside this isolated town preview.");
+        Debug.Log("Town previews saved to Logs/TownUi-1080x1920.png and Logs/TownUi-720x1600.png.");
     }
 
-    static void CapturePortrait(int width, int height, bool town = false)
+    [MenuItem("StepQuest/UI/Capture walking guide previews")]
+    public static void CaptureWalking()
+    {
+        if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode before capturing previews.");
+        CapturePortrait(1080, 1920, walking: true);
+        CapturePortrait(720, 1600, walking: true);
+    }
+
+    static void CapturePortrait(int width, int height, bool town = false, bool walking = false, bool detail = false)
     {
         var scene = EditorSceneManager.NewPreviewScene();
         var pipeline = GraphicsSettings.defaultRenderPipeline;
@@ -110,32 +120,47 @@ public static class RpgUiPreview
             RectTransform window;
             if (town)
             {
-                Set(screen, "font", ui.Font); Set(screen, "textColor", ui.Theme.light);
                 Set(screen, "townView", root.gameObject);
-                foreach (string field in new[] { "heroesBuilding", "equipmentBuilding", "innBuilding", "travelBuilding", "randomBattleButton" })
+                foreach (string field in new[] { "guildBuilding", "equipmentBuilding", "heroesBuilding", "trainingBuilding", "creatureBuilding", "villageGateButton" })
                 {
                     var button = ui.Button(root, field, () => { });
                     Set(screen, field, button);
-                    if (field == "randomBattleButton") Set(screen, "randomBattleLabel", button.GetComponentInChildren<TMP_Text>());
                 }
                 typeof(AdventureScreen).GetMethod("BuildAdventureTown", Private).Invoke(screen, null);
                 typeof(AdventureScreen).GetMethod("RefreshTownBalance", Private).Invoke(screen, null);
-                window = root;
+                window = (RectTransform)root.Find("Bramble village scenery/Village safe area");
+                window.GetComponent<RpgSafeWindow>().enabled = false;
+                window.anchorMin = new Vector2(.012f, .012f);
+                window.anchorMax = new Vector2(.988f, .988f);
             }
-            else
+            else if (walking)
             {
-                typeof(AdventureScreen).GetMethod("ShowRandomBattle", Private).Invoke(screen, null);
+                typeof(AdventureScreen).GetMethod("ShowWalkGuide", Private).Invoke(screen, null);
                 var safe = root.GetComponentInChildren<RpgSafeWindow>();
                 safe.enabled = false;
                 window = safe.GetComponent<RectTransform>();
                 window.anchorMin = new Vector2(.035f, .14f); window.anchorMax = new Vector2(.965f, .855f);
                 window.offsetMin = window.offsetMax = Vector2.zero;
             }
+            else
+            {
+                var hub = Resources.Load<TownHubDefinition>("Adventure/TownHub");
+                var region = hub.regions[0];
+                Set(screen, "mapRegion", region);
+                typeof(AdventureScreen).GetMethod("BuildAdventureMap", Private).Invoke(screen, new object[] { true });
+                if (detail) typeof(AdventureScreen).GetMethod("SelectMapNode", Private).Invoke(screen, new object[] { region.nodes[0] });
+                typeof(AdventureScreen).GetMethod("RefreshMap", Private).Invoke(screen, null);
+                window = (RectTransform)root.Find("Overworld adventure/Map safe area");
+                Canvas.ForceUpdateCanvases();
+                window.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition = 0;
+            }
             Canvas.ForceUpdateCanvases();
             foreach (var text in root.GetComponentsInChildren<TMP_Text>()) text.ForceMeshUpdate();
             LayoutRebuilder.ForceRebuildLayoutImmediate(window);
             Canvas.ForceUpdateCanvases();
-            if (town) VerifyTown(window); else VerifyFooter(window);
+            if (town) VerifyTown(window);
+            else if (walking) VerifyWalking(window);
+            else VerifyOverworld(window, detail);
 
             // Built-in rendering is used only for this off-screen UI capture;
             // restore both pipeline overrides even if rendering fails.
@@ -147,7 +172,8 @@ public static class RpgUiPreview
             capture = new Texture2D(width, height, TextureFormat.RGB24, false);
             capture.ReadPixels(new Rect(0, 0, width, height), 0, 0); capture.Apply();
             Directory.CreateDirectory("Logs");
-            File.WriteAllBytes("Logs/" + (town ? "TownUi-" : "RpgUi-") + width + "x" + height + ".png", capture.EncodeToPNG());
+            var filePrefix = town ? "TownUi-" : walking ? "WalkingUi-" : detail ? "OverworldDetail-" : "Overworld-";
+            File.WriteAllBytes("Logs/" + filePrefix + width + "x" + height + ".png", capture.EncodeToPNG());
         }
         finally
         {
@@ -163,33 +189,69 @@ public static class RpgUiPreview
         }
     }
 
-    static void VerifyFooter(RectTransform window)
+    static void VerifyWalking(RectTransform window)
     {
+        var viewport = window.Find("Viewport") as RectTransform;
         var footer = window.Find("Fixed actions") as RectTransform;
-        if (footer == null) throw new InvalidOperationException("Exploration actions are missing.");
         var corners = new Vector3[4];
-        foreach (var button in footer.GetComponentsInChildren<Button>())
+        int actions = 0;
+        foreach (var button in window.GetComponentsInChildren<Button>())
         {
-            button.GetComponent<RectTransform>().GetWorldCorners(corners);
+            actions++;
+            var rect = button.GetComponent<RectTransform>();
+            if (rect.rect.height < window.root.GetComponent<RectTransform>().rect.width * .095f)
+                throw new InvalidOperationException("Walking guide action is too small: " + button.name);
+            rect.GetWorldCorners(corners);
+            var area = button.transform.IsChildOf(footer) ? footer : viewport;
+            // A pinned action can touch the footer edges exactly after layout.
+            var bounds = Rect.MinMaxRect(area.rect.xMin - 1, area.rect.yMin - 1, area.rect.xMax + 1, area.rect.yMax + 1);
             foreach (var corner in corners)
+                if (!bounds.Contains((Vector2)area.InverseTransformPoint(corner)))
+                    throw new InvalidOperationException("Walking guide action starts outside the reading area: " + button.name);
+        }
+        if (actions < 2) throw new InvalidOperationException("Walking guide needs a next step and a return action.");
+    }
+
+    static void VerifyOverworld(RectTransform window, bool detail)
+    {
+        var scroll = window.GetComponentInChildren<ScrollRect>();
+        var markers = scroll.content.GetComponentsInChildren<Button>();
+        if (markers.Length != Resources.Load<TownHubDefinition>("Adventure/TownHub").regions[0].nodes.Count)
+            throw new InvalidOperationException("The map must render each configured encounter once.");
+        var corners = new Vector3[4];
+        foreach (var button in markers)
+        {
+            var rect = button.GetComponent<RectTransform>();
+            if (rect.rect.height < window.rect.width * .11f)
+                throw new InvalidOperationException("Encounter target is too small: " + button.name);
+            rect.GetWorldCorners(corners);
+            foreach (var corner in corners)
+                if (!scroll.content.rect.Contains((Vector2)scroll.content.InverseTransformPoint(corner)))
+                    throw new InvalidOperationException("Encounter target crosses the edge of the landscape: " + button.name);
+        }
+        var panel = window.Find("Encounter details");
+        if (panel.gameObject.activeSelf != detail || scroll.viewport.rect.height < window.rect.height * .50f)
+            throw new InvalidOperationException("The encounter panel must leave most of the map visible.");
+        if (detail)
+        {
+            foreach (var action in panel.GetComponentsInChildren<Button>())
             {
-                var point = footer.InverseTransformPoint(corner);
-                if (point.y < footer.rect.yMin - 1 || point.y > footer.rect.yMax + 1)
-                    throw new InvalidOperationException("Exploration action exceeds the fixed footer: " + button.name);
+                var rect = action.GetComponent<RectTransform>();
+                if (rect.rect.height < window.rect.width * .09f)
+                    throw new InvalidOperationException("Encounter action is too small: " + action.name);
             }
         }
-        if (footer.GetComponentsInChildren<Button>().Length != 3)
-            throw new InvalidOperationException("Exploration must retain battle, heroes, and town actions.");
     }
 
     static void VerifyTown(RectTransform root)
     {
         var buttons = root.GetComponentsInChildren<Button>();
-        if (root.Find("Bramble village scenery/Travel party") != null)
+        if (root.Find("Travel party") != null)
             throw new InvalidOperationException("The main village must not display a party plate.");
-        if (buttons.Length != 5) throw new InvalidOperationException("Town must retain four directly accessible services and the gates.");
-        if (root.Find("Bramble village scenery/Village viewport/Village panorama").GetComponent<Image>().sprite == null)
-            throw new InvalidOperationException("Village artwork is missing.");
+        if (buttons.Length != 10) throw new InvalidOperationException("Town should show five building targets, Walking and four destinations.");
+        var art = root.Find("Village viewport/Village panorama").GetComponent<Image>();
+        if (art.sprite == null || art.sprite.name != "BrambleVillagePixel")
+            throw new InvalidOperationException("Bramble Village artwork is missing.");
         foreach (var button in buttons)
         {
             var rect = button.GetComponent<RectTransform>();

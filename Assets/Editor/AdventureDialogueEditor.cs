@@ -126,8 +126,6 @@ public class AdventureDialogueEditor : Editor
         if (hub == null)
         {
             hub = ScriptableObject.CreateInstance<TownHubDefinition>();
-            hub.shop.Add(new TownShopOffer { equipment = AssetDatabase.LoadAssetAtPath<Equipment>("Assets/Resources/Items/Equipment/WoodenSword.asset"), copperPrice = 15 });
-            hub.shop.Add(new TownShopOffer { equipment = AssetDatabase.LoadAssetAtPath<Equipment>("Assets/Resources/Items/Equipment/LeatherCap.asset"), copperPrice = 10 });
             AssetDatabase.CreateAsset(hub, assetPath);
         }
         var frame = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Sprites/UI Icons/SquareWoodPanel.png");
@@ -140,7 +138,7 @@ public class AdventureDialogueEditor : Editor
             var textGo = new GameObject("Label", typeof(RectTransform)); textGo.transform.SetParent(random, false);
             var textRect = textGo.GetComponent<RectTransform>(); textRect.anchorMin = Vector2.zero; textRect.anchorMax = Vector2.one;
             textRect.offsetMin = new Vector2(18, 10); textRect.offsetMax = new Vector2(-18, -10);
-            var label = textGo.AddComponent<TextMeshProUGUI>(); label.text = "RANDOM BATTLE\n100 steps";
+            var label = textGo.AddComponent<TextMeshProUGUI>(); label.text = "VILLAGE GATE";
             label.font = Find("BattleNode1-1").GetComponentInChildren<TMP_Text>(true).font;
             label.fontSize = 66; label.enableAutoSizing = true; label.fontSizeMin = 40; label.fontSizeMax = 66;
             label.color = new Color(.18f, .1f, .06f); label.alignment = TextAlignmentOptions.Center; label.raycastTarget = false;
@@ -153,18 +151,17 @@ public class AdventureDialogueEditor : Editor
             foreach (var label in building.GetComponentsInChildren<TMP_Text>(true))
             { Undo.RecordObject(label, "Name town service"); label.text = title; EditorUtility.SetDirty(label); }
         }
-        Rename(Find("GuildHallButton"), "HEROES"); Rename(Find("GoldGenButton"), "EQUIPMENT");
-        Rename(town.Find("CraftingButton"), "INN"); Rename(Find("TravelPortalButton"), "TRAVEL");
+        Rename(Find("GuildHallButton"), "GUILD HALL"); Rename(Find("GoldGenButton"), "BLACKSMITH");
+        Rename(Find("TravelPortalButton"), "HEROES");
         var reset = town.Find("SAVE RESET"); if (reset != null) reset.gameObject.SetActive(false);
         foreach (var text in town.GetComponentsInChildren<TMP_Text>(true))
             if (text.text.StartsWith("Need crafting equipment")) text.gameObject.SetActive(false);
         var data = new SerializedObject(controller);
         void Set(string field, UnityEngine.Object value) { data.FindProperty(field).objectReferenceValue = value; }
-        Set("townHub", hub); Set("randomBattleButton", random.GetComponent<Button>());
-        Set("heroesBuilding", Find("GuildHallButton").GetComponent<Button>());
+        Set("townHub", hub); Set("villageGateButton", random.GetComponent<Button>());
+        Set("guildBuilding", Find("GuildHallButton").GetComponent<Button>());
         Set("equipmentBuilding", Find("GoldGenButton").GetComponent<Button>());
-        Set("innBuilding", town.Find("CraftingButton").GetComponent<Button>());
-        Set("travelBuilding", Find("TravelPortalButton").GetComponent<Button>());
+        Set("heroesBuilding", Find("TravelPortalButton").GetComponent<Button>());
         var overlays = data.FindProperty("townOverlays");
         string[] overlayNames = { "VillageGatePanel", "CrafterBuildingPanel", "GoldGeneratorPanel", "BackgroundClosePanels" };
         overlays.arraySize = overlayNames.Length;
@@ -172,7 +169,7 @@ public class AdventureDialogueEditor : Editor
         data.ApplyModifiedProperties();
         EditorUtility.SetDirty(controller); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("Town hub configured: repeatable step battles, equipment shop, heroes, inn, and original travel map.");
+        Debug.Log("Town hub configured for the Guild Hall, Blacksmith, Heroes and Village Gate.");
     }
     public static void ValidateSlice()
     {

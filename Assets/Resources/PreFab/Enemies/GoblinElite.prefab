@@ -4909,6 +4909,7 @@ GameObject:
   - component: {fileID: 8023565683513879902}
   - component: {fileID: 8322813172149107861}
   - component: {fileID: 1167617415346292526}
+  - component: {fileID: 6892184062257680550}
   m_Layer: 0
   m_Name: GoblinElite
   m_TagString: Enemy
@@ -5112,6 +5113,37 @@ MonoBehaviour:
   possibleDrops:
   - {fileID: 11400000, guid: 12a9ba489cc5c5d4e8b0cc4d0ac36d49, type: 2}
   dropChancePercentage: 50
+  startingHealth: 28
+  healthPerLevel: 2
+  bossAttack: 7
+  bossDefense: 2
+--- !u!50 &6892184062257680550
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6770425177949068552}
+  m_BodyType: 1
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 0
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
 --- !u!82 &8322813172149107861
 AudioSource:
   m_ObjectHideFlags: 0

@@ -29,13 +29,18 @@ public class Projectile : MonoBehaviour
     {
         Debug.Log("Projectile collided");
 
-        Character hit = other.GetComponent<Character>();
-        if (!isColliding && hit != null && hit == Target)
+        TryHit(other.GetComponent<Character>());
+    }
+
+    internal void TryHit(Character hit)
+    {
+        if (isColliding || hit == null || hit != Target) return;
+        isColliding = true;
+        if (hit.health > 0)
         {
-            isColliding = true;
-            Target.TakeDamage(damage, Spawner);
-            Target.CheckForDeath();
-            Destroy(gameObject);
+            hit.TakeDamage(damage, Spawner);
+            hit.CheckForDeath();
         }
+        Destroy(gameObject);
     }
 }

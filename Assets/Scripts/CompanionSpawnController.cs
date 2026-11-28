@@ -7,6 +7,7 @@ using System.Linq;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
+using StepQuest.Adventure;
 
 public class CompanionSpawnController : MonoBehaviour
 {
@@ -27,73 +28,74 @@ public class CompanionSpawnController : MonoBehaviour
 
     private void Start()
     {
-        if (GameManager.Instance != null && GameManager.Instance.currentParty != null)
+        var game = GameManager.Instance;
+        if (game == null) return;
+        IEnumerable<string> ids = DungeonProgress.InBattle ? DungeonProgress.BattleHeroIds :
+            AdventureProgress.BattleHeroIds ?? game.currentPartyHeroIDs;
+        int index = 0;
+        foreach (string id in ids.Take(3))
         {
-           
-            int companionIndex = 0;
-
-foreach (string heroID in GameManager.Instance.currentPartyHeroIDs)
-{
-    Companion instantiatedCompanion = GameManager.Instance.InstantiateSelectedCompanion(heroID);
-
-    if (instantiatedCompanion != null)
-    {
-        SetupCompanions(instantiatedCompanion, companionIndex);
-        activeCompanions.Add(instantiatedCompanion);
-        instantiatedCompanion.isSelected = true;
-        instantiatedCompanion.originalPosition = companionSpawnPoints[companionIndex].position;
-
-        Debug.Log($"Companion {heroID} instantiated for battle.");
-    }
-
-    companionIndex++;
-}
-            
-        }
-        else
-        {
-            Debug.LogWarning("GameManager or currentParty is null.");
+            var hero = game.InstantiateSelectedCompanion(id);
+            if (hero == null) continue;
+            if (DungeonProgress.InBattle) DungeonProgress.RestoreVitals(hero);
+            SetupCompanions(hero, index++);
+            hero.originalPosition = hero.transform.position;
+            if (DungeonProgress.InBattle && hero.health <= 0)
+            {
+                hero.gameObject.SetActive(false);
+                hero.enemyHealthUI?.SetActive(false);
+            }
         }
     }
 
     public void SetupCompanion(Character companionCharacter, int index)
     {
-        var existingCompanion = activeCompanions.FirstOrDefault(c => c.characterIDNumber == companionCharacter.characterIDNumber);
-        if (existingCompanion != null)
-        {
-            RemoveCompanion(existingCompanion);
-        }
+        if (index < 0 || index >= 3 || companionSpawnPoints.Length < 2) return;
+        var existing = companionCharacter is Companion hero
+            ? activeCompanions.OfType<Companion>().FirstOrDefault(other => other.heroID == hero.heroID)
+            : null;
+        if (existing != null && existing != companionCharacter) RemoveCompanion(existing);
 
-        if (index >= companionSpawnPoints.Length)
-        {
-            Debug.Log("All spawn points are occupied.");
-            return;
-        }
-
-        Transform spawnPoint = companionSpawnPoints[index];
-
-        // Activate the spawn point if it is inactive
-        if (!spawnPoint.gameObject.activeSelf)
-        {
-            spawnPoint.gameObject.SetActive(true);
-        }
-
-        companionCharacter.transform.position = spawnPoint.position;
-        companionCharacter.transform.rotation = spawnPoint.rotation;
+        var anchor = companionSpawnPoints[Math.Min(index, companionSpawnPoints.Length - 1)];
+        if (!anchor.gameObject.activeSelf) anchor.gameObject.SetActive(true);
+        var position = anchor.position;
+        if (index == 2 && companionSpawnPoints.Length == 2)
+            position = (companionSpawnPoints[0].position + companionSpawnPoints[1].position) * .5f + Vector3.left * 1.2f;
+        companionCharacter.transform.SetPositionAndRotation(position, anchor.rotation);
 
         if (index == 0)
-        {   
-            Debug.Log("Index was 0");
-            SetupBars(companionCharacter, associatedHealthBarSlider, associatedEnergyBarSlider, associatedHealthText, associatedEnergyText, heroHealthUI1);
-        }
+            SetupBars(companionCharacter, associatedHealthBarSlider, associatedEnergyBarSlider,
+                associatedHealthText, associatedEnergyText, heroHealthUI1);
         else if (index == 1)
-        {
-            Debug.Log("Index was 1");
-            SetupBars(companionCharacter, associatedHealthBarSlider2, associatedEnergyBarSlider2, associatedHealthText2, associatedEnergyText2, heroHealthUI2);
-        }
+            SetupBars(companionCharacter, associatedHealthBarSlider2, associatedEnergyBarSlider2,
+                associatedHealthText2, associatedEnergyText2, heroHealthUI2);
+        else
+            SetupThirdBars(companionCharacter);
 
         activeCompanions.Add(companionCharacter);
         companionCharacter.isSelected = true;
+    }
+
+    void SetupThirdBars(Character hero)
+    {
+        var clone = Instantiate(heroHealthUI2, heroHealthUI2.transform.parent);
+        clone.name = "Third hero vitals";
+        var third = (RectTransform)clone.transform;
+        var first = (RectTransform)heroHealthUI1.transform;
+        var second = (RectTransform)heroHealthUI2.transform;
+        third.anchoredPosition = (first.anchoredPosition + second.anchoredPosition) * .5f;
+        SetupBars(hero, CloneReference(associatedHealthBarSlider2), CloneReference(associatedEnergyBarSlider2),
+            CloneReference(associatedHealthText2), CloneReference(associatedEnergyText2), clone);
+
+        T CloneReference<T>(T original) where T : Component
+        {
+            var address = new Stack<int>();
+            for (var current = original.transform; current != heroHealthUI2.transform; current = current.parent)
+                address.Push(current.GetSiblingIndex());
+            Transform copy = clone.transform;
+            foreach (int child in address) copy = copy.GetChild(child);
+            return copy.GetComponent<T>();
+        }
     }
 
     private void SetupBars(Character character, Slider healthBar, Slider energyBar, TextMeshProUGUI healthText, TextMeshProUGUI energyText, GameObject heroHealthUI)

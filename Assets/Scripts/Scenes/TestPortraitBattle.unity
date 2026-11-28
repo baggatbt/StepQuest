@@ -910,6 +910,14 @@ MonoBehaviour:
     enemies:
     - enemyPrefab: {fileID: 0}
       spawnWeight: 1
+  - poolName: RuinsBoss
+    enemies:
+    - enemyPrefab: {fileID: 5550782466558478233, guid: 646974fcd7414c4499fb5ac90141176b, type: 3}
+      spawnWeight: 1
+  - poolName: WatchtowerBoss
+    enemies:
+    - enemyPrefab: {fileID: 6770425177949068552, guid: 31aa6a97dae86bd428046c3b7cf6daa7, type: 3}
+      spawnWeight: 1
   - poolName: TestGoblin
     enemies:
     - enemyPrefab: {fileID: 6178202463525426479, guid: 5171b942c59fa9d41bba4a218f810ee3, type: 3}
@@ -9590,10 +9598,13 @@ MonoBehaviour:
   - {fileID: 0}
   launchAttacksButton: {fileID: 0}
   statusEffectController: {fileID: 175760104}
+  creatureSpawnPoint: {fileID: 920000002}
   timingFeedbackText: {fileID: 655014006}
   enemySpawnController: {fileID: 58845270}
   companionSpawnController: {fileID: 432939964}
+  usePortraitHud: 1
   nextBattleButton: {fileID: 1214940462}
+  checkpointVictoryButton: {fileID: 1666628882}
   enemySpawnPoints:
   - {fileID: 1412309851}
   - {fileID: 5737051}
@@ -9759,12 +9770,48 @@ RectTransform:
   m_Children:
   - {fileID: 625594134}
   - {fileID: 828832546}
+  - {fileID: 920000002}
   m_Father: {fileID: 1792707033}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.13010702, y: 0.24900001}
   m_AnchorMax: {x: 0.294107, y: 0.6285556}
   m_AnchoredPosition: {x: 0, y: -2}
   m_SizeDelta: {x: 0, y: -3.869995}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &920000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 920000002}
+  m_Layer: 5
+  m_Name: Creature Spawn Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &920000002
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 920000001}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 509.00003}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1029463814}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0.42}
+  m_AnchorMax: {x: 1, y: 0.42}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1029463815
 MonoBehaviour:
@@ -15736,7 +15783,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1666628881
 RectTransform:
   m_ObjectHideFlags: 0
@@ -15754,8 +15801,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -304, y: -659}
-  m_SizeDelta: {x: 433.04, y: 191.73}
+  m_AnchoredPosition: {x: -85, y: -125}
+  m_SizeDelta: {x: 185, y: 52}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1666628882
 MonoBehaviour:

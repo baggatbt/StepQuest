@@ -7,22 +7,27 @@ namespace StepQuest.Adventure
     public partial class AdventureScreen
     {
         RectTransform townArtwork;
-        // AdventureQuest-style scenic hub: the buildings themselves are tap targets.
+        const string VillageGuildLabel = "Guild Hall", VillageTrainingLabel = "Training";
+
         void BuildAdventureTown()
         {
             if (townView == null) return;
             var canvas = townView.GetComponentInParent<Canvas>();
             if (canvas != null) canvas.pixelPerfect = true;
             var scenery = Rect("Bramble village scenery", townView.transform);
-            // Cover retained prototype artwork/controls; the four live service
-            // buttons are moved above this surface below. Legacy objects stay intact.
+            // Move the village service buttons above the retained prototype controls.
             scenery.SetAsLastSibling();
+            var safe = Rect("Village safe area", scenery);
+            safe.gameObject.AddComponent<RpgSafeWindow>().SetBounds(Vector2.zero, Vector2.one);
             scenery.gameObject.AddComponent<RectMask2D>();
-            var viewport = Rect("Village viewport", scenery);
-            Place(viewport, new Vector2(0, .205f), new Vector2(1, .89f));
+            const float headerHeight = 88, navigationHeight = 66;
+            var viewport = Rect("Village viewport", safe);
+            viewport.offsetMin = new Vector2(0, navigationHeight) * UiScale;
+            viewport.offsetMax = new Vector2(0, -headerHeight) * UiScale;
             viewport.gameObject.AddComponent<RectMask2D>();
-            var backdrop = Image("Village panorama", viewport, Resources.Load<Sprite>("SQ Assets/UI/townPNG"));
+            var backdrop = Image("Village panorama", viewport, Resources.Load<Sprite>("Adventure/BrambleVillagePixel"));
             townArtwork = backdrop.rectTransform;
+            townArtwork.pivot = new Vector2(.5f, .60f);
             backdrop.raycastTarget = true;
             if (backdrop.sprite != null)
             {
@@ -30,82 +35,105 @@ namespace StepQuest.Adventure
                 fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
                 fit.aspectRatio = backdrop.sprite.rect.width / backdrop.sprite.rect.height;
             }
-            else backdrop.color = new Color32(64, 77, 52, 255);
-            TownBand(scenery, "Resource surround", .89f, 1);
-            TownBand(scenery, "Gate and navigation surround", 0, .205f);
-
-            var header = ui.Panel(scenery, "Village heading"); header.raycastTarget = false;
-            Place(header.rectTransform, new Vector2(.035f, .83f), new Vector2(.965f, .885f));
-            var title = Text(header.transform, "BRAMBLE VILLAGE", 44);
-            StyleTownText(title, 44);
-            Place(title.rectTransform, new Vector2(.025f, .10f), new Vector2(.975f, .90f));
+            else backdrop.color = ui.Theme.window;
+            var surround = Image("Village surround", scenery, null);
+            surround.color = ui.Theme.inset;
+            surround.transform.SetAsFirstSibling();
+            var header = ui.Panel(safe, "Village heading");
+            ui.ApplyFrame(header, ui.GildedPanel);
+            header.raycastTarget = false;
+            PinTop(header.rectTransform, headerHeight);
+            var title = Text(header.transform, "Bramble Village", 34);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            Place(title.rectTransform, new Vector2(.045f, .51f), new Vector2(.70f, .95f));
+            stepBalance = VillageResource("Step bank", ui.Steps, .032f, .355f, ui.Theme.light);
+            goldBalance = VillageResource("Gold", ui.Theme.copperIcon, .369f, .698f, ui.Theme.gold);
+            var walking = ui.Button(header.transform, "Walking", ShowWalkGuide, RpgButtonKind.Secondary);
+            Place((RectTransform)walking.transform, new Vector2(.72f, .105f), new Vector2(.972f, .895f));
 
             // Artwork-space coordinates keep signs attached to the same roofs
             // when the portrait viewport crops the illustration differently.
-            TownBuilding(heroesBuilding, "GUILD HALL", new Vector2(.035f, .43f), new Vector2(.46f, .74f));
-            TownBuilding(equipmentBuilding, "BLACKSMITH", new Vector2(.55f, .43f), new Vector2(.98f, .63f));
-            TownBuilding(innBuilding, "THE INN", new Vector2(.64f, .10f), new Vector2(.99f, .365f));
-            TownBuilding(travelBuilding, "WORLD MAP", new Vector2(.035f, .10f), new Vector2(.47f, .275f));
-
-            if (randomBattleButton != null)
+            guildSign = TownBuilding(guildBuilding, VillageGuildLabel, new Vector2(.075f, .669f), new Vector2(.525f, .922f), .45f);
+            TownBuilding(equipmentBuilding, "Blacksmith", new Vector2(.55f, .466f), new Vector2(.96f, .634f), .73f);
+            TownBuilding(heroesBuilding, "Heroes", new Vector2(.048f, .31f), new Vector2(.502f, .525f), .79f);
+            if (trainingBuilding != null && townHub.training != null)
             {
-                var r = randomBattleButton.GetComponent<RectTransform>();
-                r.SetParent(townView.transform, false);
-                r.SetAsLastSibling();
-                Place(r, new Vector2(.035f, .105f), new Vector2(.965f, .195f));
-                ui.ApplyButton(randomBattleButton, RpgButtonKind.Primary);
-                ui.ApplyNameplate(randomBattleButton.image, true);
-                StyleTownText(randomBattleLabel, 38);
-                if (randomBattleLabel != null)
-                {
-                    RpgUi.Stretch(randomBattleLabel.rectTransform);
-                    randomBattleLabel.rectTransform.offsetMin = new Vector2(12, 5) * UiScale;
-                    randomBattleLabel.rectTransform.offsetMax = new Vector2(-12, -5) * UiScale;
-                }
+                trainingBuilding.gameObject.SetActive(true);
+                trainingSign = TownBuilding(trainingBuilding, VillageTrainingLabel, new Vector2(.548f, .241f), new Vector2(.96f, .417f), .82f);
+            }
+            if (creatureBuilding != null && CreatureProgress.Catalog != null)
+            {
+                creatureBuilding.gameObject.SetActive(true);
+                TownBuilding(creatureBuilding, "Lodge", new Vector2(.61f, .662f), new Vector2(.95f, .83f), .66f);
+            }
+
+            if (villageGateButton != null) villageGateButton.gameObject.SetActive(false);
+            var border = ui.Panel(viewport, "Village illustration border");
+            ui.ApplyFrame(border, ui.PictureRim);
+            border.raycastTarget = false;
+            var navigation = ui.Panel(safe, "Village navigation");
+            ui.ApplyFrame(navigation, ui.Parchment);
+            PinBottom(navigation.rectTransform, 0, navigationHeight);
+            AddDestination(0, "Explore", ShowAdventureMap);
+            AddDestination(1, "Dungeons", ShowMapDungeon);
+            AddDestination(2, "Heroes", ShowRoster);
+            AddDestination(3, "Bag", OpenBag);
+
+            TMP_Text VillageResource(string name, Sprite icon, float left, float right, Color color)
+            {
+                var frame = ui.Panel(header.transform, name + " frame");
+                ui.ApplyFrame(frame, ui.GildedPanel);
+                frame.raycastTarget = false;
+                Place(frame.rectTransform, new Vector2(left, .06f), new Vector2(right, .54f));
+                var value = ui.IconValue(frame.transform, name, icon, "", 23, color);
+                var counter = (RectTransform)value.transform.parent;
+                counter.offsetMin = new Vector2(8 * UiScale, 0);
+                counter.offsetMax = new Vector2(-6 * UiScale, 0);
+                return value;
+            }
+
+            void AddDestination(int index, string name, UnityEngine.Events.UnityAction action)
+            {
+                var button = ui.Button(navigation.transform, name, action, index == 0 ? RpgButtonKind.Primary : RpgButtonKind.Navigation);
+                float x = .013f + index * .244f;
+                Place((RectTransform)button.transform, new Vector2(x, .05f), new Vector2(x + .242f, .95f));
+                var label = button.GetComponentInChildren<TMP_Text>();
+                label.margin = new Vector4(4, 3, 4, 3) * UiScale;
             }
         }
 
-        void TownBand(Transform parent, string name, float min, float max)
+        TMP_Text TownBuilding(Button button, string title, Vector2 min, Vector2 max, float ribbonHeight)
         {
-            var band = Image(name, parent, null); band.color = ui.Theme.inset; band.raycastTarget = false;
-            Place(band.rectTransform, new Vector2(0, min), new Vector2(1, max));
-        }
-
-        void TownBuilding(Button button, string title, Vector2 min, Vector2 max)
-        {
-            if (button == null || button.image == null) return;
+            if (button == null || button.image == null) return null;
             foreach (var oldLabel in button.GetComponentsInChildren<TMP_Text>(true)) oldLabel.gameObject.SetActive(false);
             var rect = button.GetComponent<RectTransform>();
             rect.SetParent(townArtwork, false); Place(rect, min, max); rect.SetAsLastSibling();
             button.image.sprite = null; button.image.color = Color.clear; button.image.raycastTarget = true;
-            var plaque = ui.Nameplate(rect, "Building title - " + title);
-            // The plaque itself is clickable even where it extends above the
-            // generous building hit area. The existing service opens directly.
-            plaque.raycastTarget = true;
-            plaque.rectTransform.anchorMin = plaque.rectTransform.anchorMax = new Vector2(.5f, 1);
-            plaque.rectTransform.pivot = new Vector2(.5f, 0);
-            plaque.rectTransform.anchoredPosition = new Vector2(0, Mathf.Round(4 * UiScale));
-            var label = Text(plaque.transform, title, 36); StyleTownText(label, 36);
-            label.color = new Color32(255, 235, 193, 255);
+            var plaque = ui.Panel(rect, "Building title - " + title);
+            ui.ApplyFrame(plaque, ui.VillageRibbon);
+            Place(plaque.rectTransform, new Vector2(.045f, ribbonHeight), new Vector2(.955f, ribbonHeight));
+            plaque.rectTransform.sizeDelta = new Vector2(0, Mathf.Round(35 * UiScale));
+            var pin = Image("Building pin", plaque.transform, ui.VillagePin);
+            pin.raycastTarget = false;
+            pin.rectTransform.anchorMin = pin.rectTransform.anchorMax = new Vector2(.5f, .13f);
+            pin.rectTransform.pivot = new Vector2(.5f, 1);
+            pin.rectTransform.anchoredPosition = Vector2.zero;
+            pin.rectTransform.sizeDelta = new Vector2(12, 8) * UiScale;
+            var label = Text(plaque.transform, title, 34);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 22 * UiScale;
+            label.fontSizeMax = 34 * UiScale;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            float availableWidth = rect.rect.width > 0 ? rect.rect.width * .98f : 205 * UiScale;
-            plaque.rectTransform.sizeDelta = new Vector2(Mathf.Round(Mathf.Min(160 * UiScale, availableWidth)), Mathf.Round(30 * UiScale));
-            label.rectTransform.offsetMin = new Vector2(Mathf.Round(5 * UiScale), Mathf.Round(UiScale));
-            label.rectTransform.offsetMax = -label.rectTransform.offsetMin;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.rectTransform.offsetMin = new Vector2(15, 5) * UiScale;
+            label.rectTransform.offsetMax = new Vector2(-15, -2) * UiScale;
             button.targetGraphic = plaque; button.transition = Selectable.Transition.ColorTint;
             var colors = button.colors;
             colors.normalColor = Color.white; colors.highlightedColor = new Color(1, .94f, .75f);
             colors.pressedColor = new Color(.65f, .64f, .48f); colors.fadeDuration = 0; button.colors = colors;
+            return label;
         }
 
-        void StyleTownText(TMP_Text label, float size)
-        {
-            if (label == null) return;
-            if (font != null) label.font = font;
-            label.fontStyle = FontStyles.Normal; label.color = textColor;
-            label.alignment = TextAlignmentOptions.Midline;
-            label.enableAutoSizing = false; label.fontSize = Mathf.Round(size * UiScale);
-            label.characterSpacing = 0; label.lineSpacing = 3; label.raycastTarget = false;
-        }
     }
 }

@@ -5,20 +5,24 @@ using System;
 
 
 public class GoblinElite : Enemy
-{   
+{
+    [SerializeField, Min(1)] private int startingHealth = 28;
+    [SerializeField, Min(0)] private int healthPerLevel = 2;
+    [SerializeField, Min(1)] private int bossAttack = 7;
+    [SerializeField, Min(0)] private int bossDefense = 2;
     //This is because HP must intialize before the data in Start()
     protected override void Awake()
     {
         base.Awake(); // Calls Enemy.Awake(), which now includes the call to UpdateExpAndGoldRewards
         this.level = 1;
-        this.maxHealth = 20;
+        this.maxHealth = startingHealth;
         this.health = this.maxHealth;
         this.maxEnergy = 3;
         this.speed = 9;
         
         this.attacksBeforeSpecial = 2;
-        this.attackPower = 6;
-        this.defensePower = 0;
+        this.attackPower = bossAttack;
+        this.defensePower = bossDefense;
         this.energy = 0;
     }
      protected override void Start()
@@ -47,8 +51,8 @@ public class GoblinElite : Enemy
         base.UpdateStats(); // Ensures that any updates that happen in the base class, including expReward and goldReward updates, are applied
 
         //specific updates
-       // this.maxHealth = 30 + (this.level * 2);
-     //   this.health = this.maxHealth;
+        maxHealth = startingHealth + (Mathf.Max(1, level) - 1) * healthPerLevel;
+        health = maxHealth;
         this.goldReward = 10 + (this.level * 2); 
         this.expReward = 20 + (this.level * 3);
         this.attacksBeforeSpecial = 2;

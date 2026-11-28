@@ -5,11 +5,15 @@ using System;
 [Serializable]
 public class Slime : Enemy
 {
-    private const int BASE_HEALTH = 12;
-    private const int HEALTH_GROWTH = 3;
-
-    private const int BASE_ATTACK = 6;
-    private const float ATTACK_GROWTH_FACTOR = 1.5f;
+    [SerializeField, Min(1)] int startingHealth = 12;
+    [SerializeField, Min(0)] int healthPerLevel = 3;
+    [SerializeField, Min(1)] int startingAttack = 6;
+    [SerializeField, Min(0)] float attackPerLevel = 1.5f;
+    [SerializeField, Min(0)] int startingDefense;
+    [SerializeField, Min(1)] int startingSpeed = 5;
+    [SerializeField] string pounceName = "Pounce";
+    [SerializeField, Min(.1f)] float leapHeight = .65f;
+    [SerializeField, Min(.1f)] float leapTime = .18f;
 
     private const int BASE_GOLD = 5;
     private const int GOLD_PER_LEVEL = 2;
@@ -22,18 +26,17 @@ public class Slime : Enemy
         base.Awake();
         level = 1; UpdateStats();
 
-        speed = 5;
+        speed = startingSpeed;
         maxEnergy = 1; energy = 0;
-        defensePower = 0; 
         attacksBeforeSpecial = 3;
 
         var pounce = new MeleeContactSkill
         {
-            skillName = "Pounce",
+            skillName = pounceName,
             description = "Hop onto the target.",
             motion = MotionStyle.HopArc,
-            arcHeight = 0.65f,
-            inTime = 0.18f,
+            arcHeight = leapHeight,
+            inTime = leapTime,
             outTime = 0.16f,
             overlapX = 0.16f,
             sortingBump = 8,
@@ -49,10 +52,11 @@ public class Slime : Enemy
     {
         base.UpdateStats();
 
-        this.maxHealth = BASE_HEALTH + (this.level - 1) * HEALTH_GROWTH;
+        this.maxHealth = startingHealth + (this.level - 1) * healthPerLevel;
         this.health = this.maxHealth;
 
-        this.attackPower = BASE_ATTACK + Mathf.FloorToInt((this.level - 1) * ATTACK_GROWTH_FACTOR);
+        this.attackPower = startingAttack + Mathf.FloorToInt((this.level - 1) * attackPerLevel);
+        defensePower = startingDefense;
 
         this.goldReward = BASE_GOLD + GOLD_PER_LEVEL * this.level;
         this.expReward = Mathf.RoundToInt(BASE_EXP * Mathf.Pow(EXP_GROWTH_FACTOR, this.level - 1));

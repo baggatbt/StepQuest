@@ -34,26 +34,23 @@ public class Wizard : Companion
         }  
     }
 
-    public override void LevelUp()
+    public override void LevelUp(bool save = true)
     {
-        if (this.heroExp >= ExpToNextLevel(this.heroLevel))
+        int cost = ExpToNextLevel(heroLevel);
+        while (heroExp >= cost)
         {
-            this.heroLevel++;
-            this.attackPower += 3;
-            this.maxHealth += 2;
-            this.health = this.maxHealth;
-            this.defensePower += 1;
-            this.speed += 1;
-            this.maxEnergy += 3;
-            this.energy = this.maxEnergy;
-            this.heroExp = 0;  
-            this.heroStatPoints += 3;
-            this.heroSkillPoints += 1;
-            
-        } 
+            heroExp -= cost;
+            heroLevel++;
+            attackPower += 2;
+            maxHealth += 2;
+            if (heroLevel % 2 == 0) maxEnergy++;
+            health = maxHealth;
+            energy = maxEnergy;
+            heroStatPoints += 2;
+            heroSkillPoints++;
+            cost = ExpToNextLevel(heroLevel);
+        }
     }
-    
-
 
     public override void InitializeSkillsBasedOnLevel()
     {

@@ -23,7 +23,7 @@ public class Enemy : Character
     public int dropChancePercentage = 50;    // 0-100
 
     [Header("Objective Tracking")]
-    public bool objectiveKillRegistered = false;
+    internal bool deathProcessed;
 
     protected override void Awake()
     {
@@ -71,6 +71,8 @@ public class Enemy : Character
     // Call when enemy is defeated.
     public void DropMaterial()
     {
+        // Hunt materials are delivered with the victory reward.
+        if (StepQuest.Adventure.AdventureProgress.InVillageBattle || StepQuest.Adventure.DungeonProgress.InBattle) return;
         if (possibleDrops == null || possibleDrops.Length == 0) return;
 
         if (Random.Range(0, 100) < dropChancePercentage)

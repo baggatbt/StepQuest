@@ -25,7 +25,7 @@ public class TamedGoblin : Companion
         availableSkills.Add(SkillType.TamedGoblinAttackSkill);
     }
 
-    public override void LevelUp()
+    public override void LevelUp(bool save = true)
     {
         if (this.heroExp >= ExpToNextLevel(this.heroLevel))
         {

@@ -73,7 +73,7 @@ public class GoblinAttackSkill : Skill
 
         if (user.animator != null)
         {
-            yield return new WaitUntil(() => user.isAnimationDone);
+            yield return TimingManager.Instance.WaitForAnimationEnd(user);
         }
         else
         {

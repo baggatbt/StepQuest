@@ -106,10 +106,7 @@ public class EquipmentCraftingPanelUI : MonoBehaviour
         }
 
         long currentGold = PlayerData.Instance != null ? PlayerData.Instance.totalCopper : 0;
-        long currentSteps = PlayerData.Instance != null ? PlayerData.Instance.inGameSteps : 0;
-
-        text += $"Gold: {currentGold}/{recipe.goldCost}\n";
-        text += $"Steps: {currentSteps}/{recipe.stepCost}";
+        text += $"Gold: {currentGold}/{recipe.goldCost}";
 
         return text;
     }

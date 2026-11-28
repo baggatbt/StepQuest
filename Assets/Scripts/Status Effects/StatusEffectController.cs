@@ -24,11 +24,13 @@ public class StatusEffectController : MonoBehaviour
 
     public void ProcessEffects()
     {
+        var expiredTargets = new List<Character>();
         foreach (var entry in activeEffects)
         {
             for (int i = entry.Value.Count - 1; i >= 0; i--)
             {
                 var effectTuple = entry.Value[i];
+                if (float.IsPositiveInfinity(effectTuple.duration)) continue;
                 effectTuple.duration -= 1;
 
                 Debug.Log($"Processing effect {effectTuple.effect.effectName} on {entry.Key.name}. Duration remaining: {effectTuple.duration}");
@@ -48,11 +50,20 @@ public class StatusEffectController : MonoBehaviour
 
             if (entry.Value.Count == 0)
             {
-                activeEffects.Remove(entry.Key);
+                expiredTargets.Add(entry.Key);
 
                 Debug.Log($"All effects on {entry.Key.name} have been processed and removed.");
             }
         }
+        foreach (var target in expiredTargets) activeEffects.Remove(target);
+    }
+
+    public void ClearEffects(Character target)
+    {
+        if (!activeEffects.TryGetValue(target, out var effects)) return;
+        activeEffects.Remove(target);
+        for (int i = effects.Count - 1; i >= 0; i--)
+            effects[i].effect.RemoveEffect(target);
     }
 
     public void RemoveEffect(StatusEffect effect, Character target)

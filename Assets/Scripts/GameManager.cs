@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using TMPro;
 using System;
 using System.Linq;
+using System.IO;
 using UnityEngine.EventSystems;
 
 
@@ -82,76 +83,26 @@ public partial class GameManager : MonoBehaviour
     
 
     private void Awake()
-{
-    if (Instance == null)
     {
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
-        SceneManager.sceneLoaded += OnSceneLoaded;
-        //currentStageIndex = PlayerData.Instance.currentStageIndex; //Gets the current stage from PlayerData
-        maxInventorySlots = 16;
-        EnsureInventorySlots();
-        Debug.Log("Initial item list count: " + itemList.Count);
-        InitializeStageDictionary(); // Initialize dictionary at game start
-        LoadUnlockedStages();
-
-        RegisterAdditionalHeroes();
-        // Initialize character data dictionary here
-        foreach (var data in allCharacterData)
+        if (Instance != null && Instance != this)
         {
-            data.LoadData(); // Load data for each character
-            characterDataDictionary[data.heroID] = data;
+            Destroy(gameObject);
+            return;
         }
 
-        //Each companion has equal chance to be selected for attack, need to change so it uses the class's variable threat
-        probabilityCompanion1 = 1f;
-        probabilityCompanion2 = 1f;
-        probabilityCompanion3 = 1f;
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        maxInventorySlots = 16;
+        EnsureInventorySlots();
+        InitializeStageDictionary();
+        LoadUnlockedStages();
+        LoadHeroRoster();
+        LoadCurrentPartyIDs();
+        currentCompanionData = knightData;
 
-        
-        
-       
-        
-            // Mimic the AddToParty function for the knight companion using knightData
-            if (currentParty.Count < 2)
-            {
-                if (!currentParty.Any(companion => companion.characterData == knightData))
-                {
-                    // Get the prefab associated with knightData.heroID
-                    GameObject characterPrefab = GetCharacterPrefab(knightData.heroID);
-                    if (characterPrefab != null)
-                    {
-                        LoadCurrentPartyIDs();
-
-if (currentPartyHeroIDs.Count == 0 && knightData != null)
-{
-    currentPartyHeroIDs.Add(knightData.heroID);
-    SaveCurrentPartyIDs();
-}
-                    }
-                    else
-                    {
-                        Debug.LogError("Character prefab not found for heroID: " + knightData.heroID);
-                    }
-                }
-                else
-                {
-                    Debug.Log("Companion already in party: " + knightData.heroID);
-                }
-            }
-            else
-            {
-                Debug.LogError("Party is full. Cannot add more companions.");
-            }
-        
-        Application.quitting += SaveAllCharacterData; // Save all character data on application quit
+        probabilityCompanion1 = probabilityCompanion2 = probabilityCompanion3 = 1f;
+        Application.targetFrameRate = 60;
     }
-    else
-    {
-        Destroy(gameObject);
-    }
-    Application.targetFrameRate = 60;  // Set target frame rate to 60 FPS.
-}
 
     public Companion InstantiateCharacter(GameObject characterPrefab, CharacterData characterData, Vector3 position, Quaternion rotation)
     {
@@ -349,28 +300,12 @@ if (currentPartyHeroIDs.Count == 0 && knightData != null)
 
     private void Start()
     {
-        foreach (var i in itemList)
-{
-    Debug.Log($"Item: {i.name}, ID: {i.itemID}, Quantity: {i.quantity}");
-}
-
-        TimerManager.Instance.OnTimerCompleted += HandleTimerCompletion;
-        TimerManager.Instance.SetPeriodicTimer("StaminaIncrement", 1);  // 1800 seconds = 30 minutes
-
-        LoadInventory();  
+        if (Instance != this) return;
+        LoadInventory();
+        NormalizeEquipmentIdentity();
+        StepQuest.Adventure.HuntProgress.MigrateCreatureFamiliarity();
+        StepQuest.Adventure.HuntProgress.TryDeliverPendingReward();
     }
-
-    private void HandleTimerCompletion(string timerId)
-    {
-        if (timerId == "StaminaIncrement")
-        {
-            IncrementCompanionStamina();
-        }
-    }
-
-     
-
-   
 
    [Header("Run Loot (Unsecured)")]
 public RunLootBucket currentRunLoot = new RunLootBucket();
@@ -432,34 +367,14 @@ public void CommitRunLootToInventory()
 
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-{
-    ReassignInventoryComponent();
-    LoadAllCompanionData();
-
-    LoadCurrentPartyIDs();
-
-    if (currentPartyHeroIDs.Count == 0 && knightData != null)
     {
-        currentPartyHeroIDs.Add(knightData.heroID);
-        SaveCurrentPartyIDs();
+        ReassignInventoryComponent();
     }
-}
-
-
 
     public void LoadDefaultPartyCharacter()
-{
-    LoadCurrentPartyIDs();
-
-    if (currentPartyHeroIDs.Count == 0 && knightData != null)
     {
-        currentPartyHeroIDs.Add(knightData.heroID);
-        SaveCurrentPartyIDs();
-
-        Debug.Log("Default party added by ID: " + knightData.heroID);
+        LoadCurrentPartyIDs();
     }
-}
-    
 
     public void LoadStageData()
     {
@@ -495,8 +410,7 @@ public void CommitRunLootToInventory()
 
     void OnEnable()
     {
-        Debug.Log("SceneManagement is enabled and registering to sceneLoaded event.");
-        SceneManager.sceneLoaded += OnSceneLoaded;
+        if (Instance == this) SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     void OnDisable()
@@ -574,9 +488,12 @@ public void AddItem(Item newItem, int amount)
             {
                 equipmentToAdd = Instantiate(equipment);
 
-                if (!equipmentToAdd.hasBeenRolled)
-                    equipmentToAdd.RollNewStats();
+                if (!equipmentToAdd.hasBeenRolled) equipmentToAdd.RollNewStats();
+                else equipmentToAdd.uniqueInstanceId = Guid.NewGuid().ToString("N");
             }
+
+            if (equipmentToAdd == equipment && itemList.Exists(entry => entry is Equipment owned &&
+                (owned == equipment || (!string.IsNullOrEmpty(owned.uniqueInstanceId) && owned.uniqueInstanceId == equipment.uniqueInstanceId)))) continue;
 
             equipmentToAdd.quantity = 1;
             itemList.Add(equipmentToAdd);
@@ -592,33 +509,26 @@ public void AddItem(Item newItem, int amount)
         return;
     }
 
-    // Stackable items should stack by itemID.
-    Item existingStack = itemList.Find(i => i != null && i.itemID == newItem.itemID && i.IsStackable());
+    if (!TryAddStackableItem(newItem, amount)) return;
+    SaveInventory();
+    RefreshInventory();
+}
 
-    if (existingStack != null)
+    internal bool TryAddStackableItem(Item item, int amount)
     {
-        existingStack.quantity += amount;
-    }
-    else
-    {
-        if (itemList.Count >= maxInventorySlots)
+        var stack = itemList.Find(candidate => candidate != null && candidate.itemID == item.itemID && candidate.IsStackable());
+        if (stack != null)
         {
-            Debug.LogWarning("Inventory is full! Could not add item: " + newItem.itemName);
-            return;
+            stack.quantity += amount;
+            return true;
         }
 
-        Item itemToAdd = Instantiate(newItem);
-        itemToAdd.quantity = amount;
-        itemList.Add(itemToAdd);
+        if (itemList.Count >= maxInventorySlots) return false;
+        var copy = Instantiate(item);
+        copy.quantity = amount;
+        itemList.Add(copy);
+        return true;
     }
-
-    SaveInventory();
-    SyncInventorySlotsFromItemList();
-    OnInventoryChanged?.Invoke();
-
-    if (inventory != null)
-        inventory.UpdateInventoryUI();
-}
 
     public Item FindItemInMasterList(int id)
     {
@@ -717,7 +627,7 @@ private class InventorySlotContainer
 
 public void SaveInventory()
 {
-    InventorySaveData saveData = new InventorySaveData();
+    InventorySaveData saveData = new InventorySaveData { blacksmith = Blacksmith, smithReceipt = smithReceipt };
 
     if (itemList == null)
         itemList = new List<Item>();
@@ -737,6 +647,7 @@ public void SaveInventory()
         {
             itemData.isEquipment = true;
             itemData.uniqueInstanceId = equipment.uniqueInstanceId;
+            itemData.progress = equipment.CaptureProgress();
 
             itemData.attackBonus = equipment.attackBonus;
             itemData.defenseBonus = equipment.defenseBonus;
@@ -749,35 +660,34 @@ public void SaveInventory()
     }
 
     string json = JsonUtility.ToJson(saveData, true);
-    System.IO.File.WriteAllText($"{Application.persistentDataPath}/inventory.json", json);
+    string path = Path.Combine(Application.persistentDataPath, "inventory.json");
+    string temporary = path + ".tmp";
+    File.WriteAllText(temporary, json);
+    if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
+    else File.Move(temporary, path);
 
     Debug.Log("Inventory saved.");
 }
 
+internal void RefreshInventory()
+{
+    SyncInventorySlotsFromItemList();
+    if (inventory != null) inventory.UpdateInventoryUI();
+    OnInventoryChanged?.Invoke();
+}
+
     public void LoadInventory()
 {
-    string filePath = $"{Application.persistentDataPath}/inventory.json";
+    string filePath = Path.Combine(Application.persistentDataPath, "inventory.json");
 
     itemList.Clear();
-
-    if (!System.IO.File.Exists(filePath))
+    var saveData = ReadInventory(filePath) ?? ReadInventory(filePath + ".bak");
+    Blacksmith = saveData?.blacksmith ?? new BlacksmithSave();
+    Blacksmith.level = Mathf.Max(1, Blacksmith.level);
+    smithReceipt = saveData?.smithReceipt;
+    if (saveData == null)
     {
-        Debug.Log("No inventory save file found at: " + filePath);
-        SyncInventorySlotsFromItemList();
-
-        if (inventory != null)
-            inventory.UpdateInventoryUI();
-
-        return;
-    }
-
-    string json = System.IO.File.ReadAllText(filePath);
-    InventorySaveData saveData = JsonUtility.FromJson<InventorySaveData>(json);
-
-    if (saveData == null || saveData.items == null)
-    {
-        Debug.LogError("Failed to parse inventory data.");
-        SyncInventorySlotsFromItemList();
+        RefreshInventory();
         return;
     }
 
@@ -801,7 +711,8 @@ public void SaveInventory()
                 itemData.defenseBonus,
                 itemData.maxHealthBonus,
                 itemData.maxEnergyBonus,
-                itemData.speedBonus
+                itemData.speedBonus,
+                itemData.progress
             );
 
             loadedEquipment.quantity = 1;
@@ -815,16 +726,27 @@ public void SaveInventory()
         }
     }
 
-    SyncInventorySlotsFromItemList();
-
-    if (inventory != null)
-        inventory.UpdateInventoryUI();
-
-    OnInventoryChanged?.Invoke();
+    RecoverSmithReceipt();
+    RefreshInventory();
 
     Debug.Log("Inventory loaded.");
 }
 
+    private static InventorySaveData ReadInventory(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var data = JsonUtility.FromJson<InventorySaveData>(File.ReadAllText(path));
+            if (data?.items != null) return data;
+            Debug.LogWarning("The inventory file contains no item list: " + path);
+        }
+        catch (Exception exception) when (exception is IOException || exception is ArgumentException || exception is UnauthorizedAccessException)
+        {
+            Debug.LogWarning("Could not read inventory " + path + ": " + exception.Message);
+        }
+        return null;
+    }
     [Serializable]
     class ItemContainer
     {
@@ -859,8 +781,7 @@ public int GetItemCount(int itemID)
 
     public Companion InstantiateSelectedCompanion(string heroID)
 {
-    if (registeredHeroes.ContainsKey(heroID) &&
-        (!characterDataDictionary.TryGetValue(heroID, out var heroData) || !IsHeroAvailable(heroData))) return null;
+    if (!characterDataDictionary.TryGetValue(heroID, out var heroData) || !IsHeroAvailable(heroData)) return null;
     GameObject prefab = GetCharacterPrefab(heroID);
 
     if (prefab == null)
@@ -879,16 +800,9 @@ public int GetItemCount(int itemID)
         return null;
     }
 
-    if (characterDataDictionary.TryGetValue(heroID, out CharacterData data))
-    {
-        data.LoadData();
-        companion.SetCharacterData(data);
-        companion.InitializeSkillsBasedOnLevel();
-    }
-    else
-    {
-        Debug.LogError("No CharacterData found for heroID: " + heroID);
-    }
+    if (companion.characterData != heroData)
+        companion.SetCharacterData(heroData);
+    companion.InitializeSkillsBasedOnLevel();
 
     return companion;
 }
@@ -1022,23 +936,12 @@ public int GetItemCount(int itemID)
 
     public void DeleteSavedInventory()
     {
-        string filePath = $"{Application.persistentDataPath}/inventory.json";
-        if (System.IO.File.Exists(filePath))
-        {
-            System.IO.File.Delete(filePath);
-            itemList.Clear();
-            SyncInventorySlotsFromItemList();
-
-            if (inventory != null)
-                inventory.UpdateInventoryUI();
-
-            OnInventoryChanged?.Invoke();
-            Debug.Log("Saved inventory data deleted.");
-        }
-        else
-        {
-            Debug.Log("No saved inventory data to delete.");
-        }
+        string path = Path.Combine(Application.persistentDataPath, "inventory.json");
+        File.Delete(path);
+        File.Delete(path + ".bak");
+        File.Delete(path + ".tmp");
+        itemList.Clear();
+        RefreshInventory();
     }
 
     // Method to add a companion to the list
@@ -1135,26 +1038,6 @@ public int GetItemCount(int itemID)
             Debug.Log("In game manager saving: " + companion);
         }
     }
-    //THIS WILL BE THE ONLY SAVE METHOD
-    private void SaveAllCharacterData()
-    {
-        foreach (var data in allCharacterData)
-        {
-            data.SaveData();
-        }
-    }
-
-    private void LoadAllCompanionData()
-    {
-        // Clear existing companions list to repopulate it
-        companions.Clear();
-
-        // Instantiate and load data for each companion type
-       // CreateAndLoadCompanion(knightPrefab, "Knight");
-      //  CreateAndLoadCompanion(archerPrefab, "Archer");
-       // CreateAndLoadCompanion(wizardPrefab, "Wizard");
-    }
-
     public int GetBattleStepCost(StageData stage)
     {
         if (stage != null && stage.stepCost > 0) return stage.stepCost;
@@ -1163,11 +1046,7 @@ public int GetItemCount(int itemID)
 
     public bool TryPaySteps(int amount)
     {
-        if (amount <= 0) return true;
-        if (PlayerData.Instance.inGameSteps < amount) return false;
-        PlayerData.Instance.inGameSteps -= amount;
-        // If you persist steps somewhere else, call save here.
-        return true;
+        return amount == 0 || (PlayerData.Instance != null && PlayerData.Instance.UseSteps(amount));
     }
 
 
@@ -1176,22 +1055,8 @@ public int GetItemCount(int itemID)
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (Instance == this)
         {
-            Application.quitting -= SaveAllCharacterData;
             foreach (var data in runtimeHeroData) if (data != null) Destroy(data);
             Instance = null;
-        }
-    }
-
-    private void OnApplicationQuit()
-    {
-        SaveAllCompanionData();
-    }
-
-    private void OnApplicationPause(bool pause)
-    {
-        if (pause)
-        {
-            SaveAllCompanionData();
         }
     }
 
@@ -1700,7 +1565,7 @@ public void AddCharacterDataToParty(CharacterData characterData)
 {
     if (!IsHeroAvailable(characterData)) return;
 
-    if (currentPartyHeroIDs.Count >= 2)
+    if (currentPartyHeroIDs.Count >= 3)
     {
         Debug.Log("Party is full.");
         return;
@@ -1744,25 +1609,23 @@ public void SaveCurrentPartyIDs()
 public void LoadCurrentPartyIDs()
 {
     string json = PlayerPrefs.GetString("CurrentPartyHeroIDs", "");
-
-    if (string.IsNullOrEmpty(json))
+    SerializableStringList loaded = null;
+    try
     {
-        currentPartyHeroIDs = new List<string>();
-
-        // Default starter party
-        if (knightData != null)
-            currentPartyHeroIDs.Add(knightData.heroID);
-
-        SaveCurrentPartyIDs();
-        return;
+        if (!string.IsNullOrEmpty(json)) loaded = JsonUtility.FromJson<SerializableStringList>(json);
+    }
+    catch (ArgumentException)
+    {
+        Debug.LogWarning("The saved active party could not be read. Using the Knight for this session.");
     }
 
-    SerializableStringList loaded = JsonUtility.FromJson<SerializableStringList>(json);
-
-    currentPartyHeroIDs = loaded != null && loaded.items != null
-        ? loaded.items
-        : new List<string>();
+    currentPartyHeroIDs = loaded?.items ?? new List<string>();
     FilterUnavailablePartyMembers();
+    if (currentPartyHeroIDs.Count == 0 && knightData != null)
+        currentPartyHeroIDs.Add(knightData.heroID);
+
+    // Keep existing party records intact until the player explicitly edits the party.
+    if (string.IsNullOrEmpty(json)) SaveCurrentPartyIDs();
 }
 
 [System.Serializable]
@@ -1780,6 +1643,8 @@ public class SerializableStringList
 private class InventorySaveData
 {
     public List<InventoryItemSaveData> items = new List<InventoryItemSaveData>();
+    public BlacksmithSave blacksmith;
+    public SmithReceipt smithReceipt;
 }
 
 [System.Serializable]
@@ -1790,6 +1655,7 @@ private class InventoryItemSaveData
 
     public bool isEquipment;
     public string uniqueInstanceId;
+    public EquipmentInstanceProgress progress;
 
     public int attackBonus;
     public int defenseBonus;

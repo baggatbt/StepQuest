@@ -75,7 +75,7 @@ public class TripleHitSkill : Skill
                 });
         }
 
-        yield return new WaitUntil(() => user.isAnimationDone);
+        yield return TimingManager.Instance.WaitForAnimationEnd(user);
 
         user.isAnimationDone = false;
         user.isAttacking = false;

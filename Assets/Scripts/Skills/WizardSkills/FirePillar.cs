@@ -12,6 +12,8 @@ public class FirePillar : Skill
     {
         skillName = "Fire Pillar";
         description = "Strike with a powerful column of flame";
+        Type = SkillType.FirePillar;
+        iconImage = LoadIconImage("SkillIcons/fire2");
         requiresMovement = false;
         energyCost = 2;
     }

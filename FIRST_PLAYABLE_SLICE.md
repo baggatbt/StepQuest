@@ -1,32 +1,35 @@
-# Integrated first quest
+# StepQuest's first playable region
 
-## Play
-Start CharacterInfoPage normally and use the existing travel navigation. No adventure screen opens at startup. The quest uses MapScrollView and its existing LocationOnePanel, TownOne, and BattleNode1-1 objects. Existing map artwork, panning, navigation, town services, and other encounters remain in place.
+Goblin Frontier opens from the Guild Hall in Bramble Village. Players spend banked steps to challenge locations on the map. Victory improves the party and opens routes. Crafting, training and taming remain part of the village.
 
-From the home town, use Gate > Dungeon > Location 1. Mayor Bramble is a saved portrait location above the existing town icon near the lower-left of the map. Tap his portrait to talk and accept the quest, then tap the first forest battle node to investigate. A quest badge marks the relevant town/forest location.
+## Route and rewards
 
-Story combat uses the existing victory panel; Return to map restores the original travel map and its scroll position. Return to the mayor to claim once. The forest node resumes its original battle click behavior after completion. Existing saved quest progress is retained.
+| Location | Unlock |
+| --- | --- |
+| Forest Road | Available from the start |
+| Creek Bank, Mushroom Grove and Old Watchtower | Clear Forest Road |
+| Briar Crossing | Clear Old Watchtower |
+| Flooded Meadow and Spore Hollow | Clear Briar Crossing |
+| Briar Captain | Clear Briar Crossing and reach Knight level 8 |
+| Sunken Ruins | Clear Spore Hollow |
 
-## UI integration
-AdventureScreen is now a scene-bound quest controller on HomePageCanvasGroup, not a screen bootstrap. Its serialized fields reference the existing map, town, node buttons, and node-panel/button style templates. Quest conversations use an additive scrolling panel under the existing Canvas, with the existing node-panel artwork, button artwork/colors, and font. There is no new Canvas, map background, map launcher, or separate location screen.
+Creek Bank recruits Archer. Old Watchtower recruits Buff Mage and unlocks the Watchtower Shield recipe. Briar Crossing recruits Wizard. Briar Captain unlocks the Briar Mantle recipe. Mossheart, inside Sunken Ruins, unlocks the Marshwalker Boots recipe and the second shared training slot. The Frontier is complete when all nine locations are cleared.
 
-The forest Node pointer handler defers to the quest button while the quest is active, preventing its old node-info panel from opening behind the conversation. The town location opens the current TownScrollView; the obsolete TownBackground is parked off-screen and is no longer used by the quest.
+The bottom panel lists the party size, recommended level, and any unfinished requirements. The Knight's saved level still opens Briar Captain. Any available hero can fight. In eligible solo hunts, a victory unlocks idle farming for the hero who fought. Assign an eligible hero from that node and choose a walking target. Collected steps also remain available for battles. Claim or recall from the map or roster.
 
-## Edit content
-Use StepQuest > Select first adventure to edit FirstAdventure.asset. Edit speaker text, response labels, node destinations, NPC portrait, forest preview, and encounter stage ID. Stable node IDs preserve links. Validate conversation checks entry/response links and required visual assets. Location placement is edited on the original scene map nodes.
+Dungeons charge once at entry and preserve HP and energy between fights. Pack up to three potions at entry and use them at the paid map checkpoint between battles. The Village Gate opens the same map at the next dungeon or a paid checkpoint. Victory or defeat returns to the chosen region, encounter and scroll position. New routes receive a highlight when they open.
 
-## Battle completion
-The hidden victory CanvasGroup bug is fixed by revealing the existing win panel and its ancestor groups. A terminal latch prevents duplicate rewards or a new planning round after victory/defeat. The story return button is explicitly routed through quest return handling. XP presentation tolerates missing/differently sized UI slots.
+The Blacksmith has Craft, Enhance, and Supplies tabs. The Bag supports item locks, sorting, sales, and material source lookups. For tuning and rules, see [Equipment and walking economy](Documentation/EQUIPMENT_AND_WALKING_ECONOMY.md).
 
-## Verify in Unity
-- Startup shows the original UI; open the original map.
-- Town location opens the original town; mayor conversation accepts the quest.
-- Forest quest badge moves/pans with the existing node.
-- Forest click opens one quest panel; cancel restores map interaction.
-- Win: existing victory UI appears once, return restores map position, mayor reward claims once.
-- Defeat and retry; multi-hit/status-effect final kills.
-- Complete quest: forest node resumes normal battles; other nodes and town services continue working.
-- Phone: scrolling dialogue, portrait ratios, touch targets, and existing navigation.
+Saved mayor errands remain accessible from the Walking guide. Their dialogue still uses FirstAdventure.asset.
 
-## Validation
-Runtime/editor compilation and serialized scene-binding checks pass. The Gate > Dungeon > Location 1 route and opening the mayor conversation were verified in the running Unity editor using its portrait device simulator. Full battle/reward and physical Android-device testing are separate checks.
+## Edit content in Unity
+
+- GoblinFrontier.asset defines the landscape, node positions, paths, recommended levels and completion requirements. TownHub.asset registers the region and connects stable hunt and dungeon IDs to battle content and unlock conditions.
+- Put combat pool and enemy level changes in the existing stage configuration. Keep saved encounter IDs stable when changing art, positions or display names.
+- Regions can require a dungeon clear or completion of another region. The UI offers a region selector when more than one region is configured.
+- StepQuest → UI → Capture overworld previews renders and checks the actual map and detail panel at 1080×1920 and 720×1600.
+
+## Playtest
+
+Open the Guild Hall from CharacterInfoPage. Win Forest Road and start an idle farm from the same node. Add steps with **Tools → Step Debug**, claim, and recall. Recruit Archer at Creek Bank and bring him back for his own solo win. At the Blacksmith, craft and enhance a sword, then track a material. Enter Old Watchtower with a potion and use it between fights. Follow Briar Crossing to the elite and Spore Hollow to Sunken Ruins, where up to three heroes can bring one creature.

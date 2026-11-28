@@ -14,7 +14,6 @@ public sealed class Buffmage : Companion
         if (settings == null) settings = BuffmageSettings.Load();
         if (GameManager.Instance != null && GameManager.Instance.characterDataDictionary.TryGetValue(HeroID, out var data))
             characterData = data;
-        else if (characterData != null) characterData = Instantiate(characterData);
         base.Awake();
         characterIDNumber = HeroID;
         heroIcon = characterData.heroIcon; fullHeroImage = characterData.fullHeroImage;
@@ -55,7 +54,7 @@ public sealed class Buffmage : Companion
         base.CheckForDeath();
     }
 
-    public override void LevelUp()
+    public override void LevelUp(bool save = true)
     {
         if (settings == null) return;
         while (heroExp >= ExpToNextLevel(heroLevel))
@@ -70,6 +69,7 @@ public sealed class Buffmage : Companion
             if (settings.energyEveryLevels > 0 && heroLevel % settings.energyEveryLevels == 0) maxEnergy++;
             energy = maxEnergy; heroStatPoints++; heroSkillPoints++;
         }
-        InitializeSkillsBasedOnLevel(); SaveCharacterData();
+        InitializeSkillsBasedOnLevel();
+        if (save) SaveCharacterData();
     }
 }

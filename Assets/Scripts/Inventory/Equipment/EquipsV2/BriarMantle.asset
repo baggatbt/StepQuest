@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e78fd6b48447a946b8d5e0a80c9c191, type: 3}
+  m_Name: BriarMantle
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentCraftingRecipe
+  recipeName: Briar Mantle
+  description: Chest armor that grants +2 Defense and +4 Max HP.
+  resultEquipmentTemplate: {fileID: 11400000, guid: 05727c438c344a45918a68d0b5a3a71a, type: 2}
+  materialCosts:
+  - item: {fileID: 11400000, guid: bc8b3d3b6e1dc2f44878fac4853cd49f, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: e14b1a013771dba45bcd5140e1834510, type: 2}
+    amount: 2
+  goldCost: 20
+  requiredHuntId: briar-captain
