@@ -67,9 +67,9 @@ namespace StepQuest.Adventure
             var panel = ui.Panel(content, program.category.ToString(), true);
             ui.Height(panel, 108);
 
-            var title = Text(panel.transform, "", 25);
+            var title = ui.Body(panel.transform, "", ui.Theme.bodySize);
             Place(title.rectTransform, new Vector2(.04f, .52f), new Vector2(.66f, .91f));
-            var progress = ui.Text(panel.transform, "", 19, ui.Theme.muted);
+            var progress = ui.Body(panel.transform, "", ui.Theme.secondarySize, ui.Theme.muted);
             Place(progress.rectTransform, new Vector2(.04f, .19f), new Vector2(.66f, .52f));
 
             var track = Image("Training progress", panel.transform, null);
@@ -84,7 +84,6 @@ namespace StepQuest.Adventure
             var action = ui.Button(panel.transform, "Train", () => UseTrainingRow(program));
             Place(action.GetComponent<RectTransform>(), new Vector2(.68f, .24f), new Vector2(.96f, .80f));
             var actionText = action.GetComponentInChildren<TMP_Text>();
-            actionText.fontSize = 19 * UiScale;
             trainingRows.Add(new TrainingRow
             {
                 program = program, title = title, progress = progress,

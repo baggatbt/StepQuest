@@ -11,7 +11,7 @@ namespace StepQuest.Adventure
         [SerializeField] TownHubDefinition townHub;
         [SerializeField] Button villageGateButton, guildBuilding, equipmentBuilding, heroesBuilding, trainingBuilding, creatureBuilding;
         [SerializeField] GameObject[] townOverlays;
-        TMP_Text stepBalance, goldBalance;
+        TMP_Text stepBalance, goldBalance, heroStepBalance, heroGoldBalance;
         GameObject skillPopup;
 
         void InitializeTownHub()
@@ -54,15 +54,17 @@ namespace StepQuest.Adventure
 
         void RefreshTownBalance()
         {
-            if (stepBalance != null)
-                stepBalance.text = (PlayerData.Instance?.inGameSteps ?? 0).ToString("N0");
+            string steps = (PlayerData.Instance?.inGameSteps ?? 0).ToString("N0");
+            if (stepBalance != null) stepBalance.text = steps;
+            if (heroStepBalance != null) heroStepBalance.text = steps;
             RefreshGoldBalance();
         }
 
         void RefreshGoldBalance()
         {
-            if (goldBalance != null)
-                goldBalance.text = (PlayerData.Instance?.totalCopper ?? 0).ToString("N0");
+            string gold = (PlayerData.Instance?.totalCopper ?? 0).ToString("N0");
+            if (goldBalance != null) goldBalance.text = gold;
+            if (heroGoldBalance != null) heroGoldBalance.text = gold;
         }
 
         Sprite[] menuPortraits;
@@ -81,18 +83,19 @@ namespace StepQuest.Adventure
                 action, ui.Theme.window);
             var row = button == null ? Rect("Hero portrait - " + hero.heroID, content) : (RectTransform)button.transform;
             ui.Height(row, 96);
-            var image = Image("Hero portrait", row, HeroPortrait(hero));
-            var rect = image.rectTransform;
+            var portrait = ui.Slot(row, HeroPortrait(hero), 78);
+            ui.ApplyFrame(portrait, ui.EquipmentWell);
+            portrait.raycastTarget = false;
+            var rect = portrait.rectTransform;
             rect.anchorMin = rect.anchorMax = new Vector2(0, .5f);
             rect.pivot = new Vector2(0, .5f);
-            rect.anchoredPosition = new Vector2(7, 0) * UiScale;
-            rect.sizeDelta = Vector2.one * 82 * UiScale;
-            image.preserveAspect = true; image.raycastTarget = false;
-            var title = ui.Body(row, HeroName(hero) + "  Lv " + hero.heroLevel, 26);
+            rect.anchoredPosition = new Vector2(11, 0) * UiScale;
+            rect.sizeDelta = Vector2.one * 78 * UiScale;
+            var title = ui.Body(row, HeroName(hero) + "  Lv " + hero.heroLevel, ui.Theme.headingSize);
             Place(title.rectTransform, new Vector2(0, .48f), new Vector2(1, .89f));
             title.rectTransform.offsetMin = new Vector2(100, 0) * UiScale;
             title.rectTransform.offsetMax = new Vector2(-12, 0) * UiScale;
-            var detail = ui.Body(row, status, 21, ui.Theme.muted);
+            var detail = ui.Body(row, status, ui.Theme.secondarySize, ui.Theme.muted);
             Place(detail.rectTransform, new Vector2(0, .07f), new Vector2(1, .51f));
             detail.rectTransform.offsetMin = new Vector2(100, 0) * UiScale;
             detail.rectTransform.offsetMax = new Vector2(-12, 0) * UiScale;
@@ -118,127 +121,184 @@ namespace StepQuest.Adventure
         }
         void ShowHero(CharacterData hero, string notice = null)
         {
-            OpenPanel(72);
-            ui.ApplyFrame(panelHeader.parent.GetComponent<Image>(), ui.Parchment);
-            var title = HeroHeading(HeroName(hero));
-            var nameplate = ui.Panel(panelHeader, "Hero nameplate");
-            ui.ApplyFrame(nameplate, ui.VillageRibbon);
-            nameplate.raycastTarget = false;
-            nameplate.transform.SetAsFirstSibling();
-            title.alignment = TextAlignmentOptions.Midline;
-            Place(title.rectTransform, new Vector2(.16f, .09f), new Vector2(.77f, .98f));
-            var level = ui.Body(panelHeader, "Lv " + hero.heroLevel.ToString("N0"), 23, ui.Theme.gold);
-            level.alignment = TextAlignmentOptions.MidlineRight;
-            level.textWrappingMode = TextWrappingModes.NoWrap;
-            level.enableAutoSizing = true;
-            level.fontSizeMin = 16 * UiScale;
-            level.fontSizeMax = 23 * UiScale;
-            Place(level.rectTransform, new Vector2(.77f, .09f), new Vector2(.93f, .98f));
-
+            OpenHeroProfile();
             var game = GameManager.Instance;
             game.currentCompanionData = hero;
             bool canEdit = !HuntProgress.HasPendingReward;
+
             AddHeroStats(hero);
-            AddHeroOverview(hero, canEdit);
-            if (canEdit) AddHeroSkills(hero);
-            else Label("Your last guild reward is waiting to save.", 24).color = ui.Theme.ink;
+            var banner = ui.Panel(content, "Hero name ribbon");
+            ui.ApplyFrame(banner, ui.VillageRibbon);
+            banner.raycastTarget = false;
+            ui.Height(banner, 44);
+            var title = ui.Text(banner.transform, HeroName(hero), ui.Theme.titleSize);
+            title.alignment = TextAlignmentOptions.Center;
+            Place(title.rectTransform, new Vector2(.13f, .03f), new Vector2(.73f, .96f));
+            var level = ui.Body(banner.transform, "Lv " + hero.heroLevel.ToString("N0"), ui.Theme.bodySize);
+            level.alignment = TextAlignmentOptions.MidlineRight;
+            level.textWrappingMode = TextWrappingModes.NoWrap;
+            level.enableAutoSizing = true;
+            level.fontSizeMin = ui.Theme.secondarySize * UiScale;
+            level.fontSizeMax = ui.Theme.bodySize * UiScale;
+            Place(level.rectTransform, new Vector2(.73f, .03f), new Vector2(.94f, .96f));
+
+            var stage = Rect("Hero overview", content);
+            var sizing = stage.gameObject.AddComponent<RpgHeroDisplayLayout>();
+            sizing.viewport = panelViewport;
+            sizing.reserve = 253 * UiScale;
+            sizing.minHeight = 285 * UiScale;
+            sizing.limit = 465 * UiScale;
+            AddHeroOverview(stage, hero, canEdit);
+            var tray = Rect("Hero skill tray", panelViewport);
+            PinBottom(tray, 0, 0);
+            tray.pivot = new Vector2(.5f, 0);
+            tray.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            ui.Stack(tray, 4, 0);
+            var skills = ui.ManorButton(stage, "Skills", null);
+            skills.onClick.AddListener(() => ShowSkillTray(true));
+            Place((RectTransform)skills.transform, new Vector2(.266f, .045f), new Vector2(.734f, .045f));
+            ((RectTransform)skills.transform).sizeDelta = new Vector2(0, 66 * UiScale);
+            ((RectTransform)skills.transform).anchoredPosition = new Vector2(0, 33 * UiScale);
+            skills.interactable = canEdit;
+            if (canEdit) AddHeroSkills(hero, tray, () => ShowSkillTray(false));
+            tray.gameObject.SetActive(false);
+
+            AddHeroMeters(hero);
+            if (!canEdit) Label("Your last guild reward is waiting to save.", 24).color = ui.Theme.ink;
             if (notice != null) Label(notice, 22).color = ui.Theme.ink;
             if (FarmingProgress.ForHero(hero.heroID) is { } farm)
-                MakeButton(content, "View idle farming", () => ShowIdleFarm(farm, () => ShowHero(hero)));
+                ui.ManorButton(content, "View idle farming", () => ShowIdleFarm(farm, () => ShowHero(hero)));
 
-            var actions = HeroActions("Back to heroes", ShowRoster);
+            var back = ui.ManorButton(actionFooter, "Back to heroes", ShowRoster, ui.BackArrow);
+            Place((RectTransform)back.transform, new Vector2(.022f, .035f), new Vector2(.197f, .965f));
             bool preferred = game.currentPartyHeroIDs.Contains(hero.heroID);
-            var preference = ui.Button(actions, preferred ? "Battle preferred" : "Prefer for battle", () =>
+            var preference = ui.ManorButton(actionFooter, preferred ? "Battle preferred" : "Prefer for battle", () =>
             {
                 if (preferred) game.RemoveCharacterDataFromParty(hero);
                 else if (game.currentPartyHeroIDs.Count < 3) game.AddCharacterDataToParty(hero);
                 ShowHero(hero);
-            }, preferred ? RpgButtonKind.Primary : RpgButtonKind.Secondary);
-            Place((RectTransform)preference.transform, new Vector2(.51f, 0), Vector2.one);
+            });
+            if (!preferred) ui.ApplyButton(preference, RpgButtonKind.Secondary);
+            Place((RectTransform)preference.transform, new Vector2(.216f, .035f), new Vector2(.978f, .965f));
             preference.interactable = canEdit && (preferred || game.IsHeroAvailable(hero) && game.currentPartyHeroIDs.Count < 3);
-        }
 
-        TMP_Text HeroHeading(string heading)
-        {
-            var title = Label(heading, 32);
-            if (TMP_Settings.defaultFontAsset != null)
+            void ShowSkillTray(bool visible)
             {
-                title.font = TMP_Settings.defaultFontAsset;
-                title.fontStyle = FontStyles.Bold;
+                tray.gameObject.SetActive(visible);
+                skills.gameObject.SetActive(!visible);
+                if (!visible) EventSystem.current?.SetSelectedGameObject(skills.gameObject);
             }
-            return title;
         }
 
-        RectTransform HeroActions(string backLabel, UnityEngine.Events.UnityAction back)
+        void OpenHeroProfile()
         {
-            var actions = Rect("Hero actions", actionFooter);
-            ui.Height(actions, 66);
-            var returnButton = ui.Button(actions, backLabel, back, RpgButtonKind.Navigation);
-            Place((RectTransform)returnButton.transform, Vector2.zero, new Vector2(.49f, 1));
-            return actions;
+            Close();
+            ui.Scale = UiScale;
+            var overlay = Image("Hero profile overlay", transform, null);
+            overlay.color = ui.Theme.ink;
+            modal = overlay.gameObject;
+            var headerBackdrop = ui.HeaderBackdrop(overlay.transform);
+            var profile = ui.Panel(overlay.transform, "Hero profile");
+            ui.ApplyFrame(profile, ui.ManorParchment);
+            profile.gameObject.AddComponent<RpgSafeWindow>().SetBounds(Vector2.zero, Vector2.one, headerBackdrop);
+
+            const float headerHeight = 70, footerHeight = 72;
+            panelHeader = Rect("Hero header", profile.transform);
+            PinTop(panelHeader, headerHeight);
+            (heroStepBalance, heroGoldBalance) = BuildResourceHeader(panelHeader, "Heroes", "Town", OpenTown, ui.ManorCrest);
+            RefreshTownBalance();
+
+            var viewport = Image("Viewport", profile.transform, null);
+            viewport.color = Color.clear;
+            panelViewport = viewport.rectTransform;
+            panelViewport.offsetMin = new Vector2(9, footerHeight + 4) * UiScale;
+            panelViewport.offsetMax = new Vector2(-9, -headerHeight - 4) * UiScale;
+            panelViewport.gameObject.AddComponent<RectMask2D>();
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = panelViewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            var body = Rect("Hero profile content", panelViewport);
+            body.anchorMin = new Vector2(0, 1);
+            body.anchorMax = Vector2.one;
+            body.pivot = new Vector2(.5f, 1);
+            body.sizeDelta = body.anchoredPosition = Vector2.zero;
+            ui.Stack(body, 4, 5);
+            body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = body;
+            content = body;
+
+            var footer = ui.Panel(profile.transform, "Hero navigation");
+            ui.ApplyFrame(footer, ui.ManorWood);
+            PinBottom(footer.rectTransform, 0, footerHeight);
+            actionFooter = footer.transform;
         }
 
-        void AddHeroOverview(CharacterData hero, bool canEdit)
+        void AddHeroOverview(RectTransform overview, CharacterData hero, bool canEdit)
         {
-            var overview = Rect("Hero overview", content);
-            ui.Height(overview, 300);
             var display = ui.Panel(overview, "Hero display frame");
-            ui.ApplyFrame(display, ui.GildedPanel);
+            ui.ApplyFrame(display, ui.ManorStone);
+            display.color = new Color32(235, 213, 177, 255);
             display.raycastTarget = false;
             var backdrop = ui.Panel(overview, "Hero stage");
-            ui.ApplyFrame(backdrop, ui.HeroStage);
+            ui.ApplyFrame(backdrop, ui.GildedPanel);
             backdrop.raycastTarget = false;
-            Place(backdrop.rectTransform, new Vector2(.224f, .05f), new Vector2(.776f, .95f));
+            Place(backdrop.rectTransform, new Vector2(.25f, .025f), new Vector2(.75f, .975f));
             AddHeroArtwork(overview, hero.fullHeroImage != null ? hero.fullHeroImage : HeroPortrait(hero));
 
-            AddSlot(EquipmentType.Hand, "Weapon", ui.Theme.handIcon, .026f, .71f);
-            AddSlot(EquipmentType.Helm, "Head", ui.Theme.helmIcon, .026f, .29f);
-            AddSlot(EquipmentType.Chest, "Body", ui.Theme.chestIcon, .778f, .71f);
-            AddSlot(EquipmentType.Foot, "Feet", ui.Theme.footIcon, .778f, .29f);
+            AddSlot(EquipmentType.Hand, "Weapon", ui.Theme.handIcon, .028f, .72f);
+            AddSlot(EquipmentType.Helm, "Head", ui.Theme.helmIcon, .028f, .30f);
+            AddSlot(EquipmentType.Chest, "Body", ui.Theme.chestIcon, .761f, .72f);
+            AddSlot(EquipmentType.Foot, "Feet", ui.Theme.footIcon, .761f, .30f);
 
             void AddSlot(EquipmentType type, string name, Sprite emptyIcon, float left, float center)
             {
                 var equipped = hero.GetEquipped(type);
                 var slot = ui.QuietButton(overview, name, () => ShowEquipmentSlot(hero, type, name), Color.clear);
-                Place((RectTransform)slot.transform, new Vector2(left, center - .163f), new Vector2(left + .196f, center + .163f));
+                Place((RectTransform)slot.transform, new Vector2(left, center - .16f), new Vector2(left + .211f, center + .16f));
                 slot.interactable = canEdit;
                 var housing = ui.Panel(slot.transform, "Equipment housing", true);
+                ui.ApplyFrame(housing, ui.ManorParchment);
                 housing.raycastTarget = false;
-                Place(housing.rectTransform, new Vector2(0, .23f), Vector2.one);
+                Place(housing.rectTransform, new Vector2(0, .18f), Vector2.one);
                 var well = ui.Panel(housing.transform, "Equipment socket");
-                ui.ApplyFrame(well, ui.EquipmentWell);
-                well.color = equipped == null ? ui.Theme.parchmentShade : equipped.Rarity switch
-                {
-                    EquipmentRarity.Rare => new Color32(54, 118, 163, 255),
-                    EquipmentRarity.Epic => new Color32(132, 73, 153, 255),
-                    EquipmentRarity.Legendary => new Color32(195, 133, 36, 255),
-                    _ => new Color32(80, 122, 63, 255)
-                };
+                ui.ApplyFrame(well, equipped != null && equipped.Rarity >= EquipmentRarity.Rare ? ui.RareWell : ui.EquipmentWell);
                 well.raycastTarget = false;
                 slot.targetGraphic = well;
-                Place(well.rectTransform, new Vector2(.055f, .055f), new Vector2(.945f, .945f));
-                var backing = Image("Parchment inset", well.transform, null);
-                backing.color = equipped == null ? ui.Theme.parchmentShade : ui.Theme.parchment;
-                backing.raycastTarget = false;
-                Place(backing.rectTransform, new Vector2(.13f, .13f), new Vector2(.87f, .87f));
-                var icon = Image(equipped?.DisplayName ?? name + " slot", well.transform, equipped?.itemIcon ?? emptyIcon);
+                Place(well.rectTransform, new Vector2(.065f, .065f), new Vector2(.935f, .935f));
+                var icon = Image(equipped?.DisplayName ?? name + " silhouette", well.transform, equipped?.itemIcon ?? emptyIcon);
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                icon.color = equipped != null ? Color.white : new Color(.65f, .58f, .47f, .74f);
-                Place(icon.rectTransform, new Vector2(.16f, .15f), new Vector2(.84f, .85f));
-                if (equipped != null && equipped.EnhancementRank > 0)
+                icon.color = equipped != null ? Color.white : new Color(.77f, .69f, .54f, .62f);
+                Place(icon.rectTransform, new Vector2(.15f, .12f), new Vector2(.85f, .87f));
+                if (equipped != null)
                 {
-                    var rank = Image("Enhancement rank", well.transform, null);
-                    rank.color = ui.Theme.ink;
-                    rank.raycastTarget = false;
-                    Place(rank.rectTransform, new Vector2(.57f, .10f), new Vector2(.93f, .40f));
-                    var rankValue = ui.Body(rank.transform, "+" + equipped.EnhancementRank, 16);
-                    rankValue.alignment = TextAlignmentOptions.Center;
+                    var rarity = Image("Equipment rarity", housing.transform, null);
+                    rarity.color = equipped.Rarity switch
+                    {
+                        EquipmentRarity.Rare => new Color32(54, 118, 163, 255),
+                        EquipmentRarity.Epic => new Color32(132, 73, 153, 255),
+                        EquipmentRarity.Legendary => new Color32(164, 102, 25, 255),
+                        _ => new Color32(62, 105, 47, 255)
+                    };
+                    rarity.raycastTarget = false;
+                    Place(rarity.rectTransform, new Vector2(.03f, .72f), new Vector2(.29f, .975f));
+                    var rarityValue = ui.Body(rarity.transform, equipped.Rarity.ToString().Substring(0, 1), 21);
+                    rarityValue.alignment = TextAlignmentOptions.Center;
+                    if (equipped.EnhancementRank > 0)
+                    {
+                        var rank = Image("Enhancement rank", housing.transform, null);
+                        rank.color = ui.Theme.ink;
+                        rank.raycastTarget = false;
+                        Place(rank.rectTransform, new Vector2(.55f, .07f), new Vector2(.94f, .31f));
+                        var rankValue = ui.Body(rank.transform, "+" + equipped.EnhancementRank, 22, ui.Theme.gold);
+                        rankValue.alignment = TextAlignmentOptions.Center;
+                    }
                 }
-                var label = ui.Body(slot.transform, name, 19, ui.Theme.light);
+                var label = ui.Body(slot.transform, name, ui.Theme.secondarySize);
                 label.alignment = TextAlignmentOptions.Center;
                 label.transform.SetAsFirstSibling();
-                Place(label.rectTransform, Vector2.zero, new Vector2(1, .22f));
+                Place(label.rectTransform, Vector2.zero, new Vector2(1, .18f));
             }
         }
 
@@ -246,7 +306,7 @@ namespace StepQuest.Adventure
         {
             if (sprite == null) return;
             var area = Rect("Hero artwork area", stage);
-            Place(area, new Vector2(.241f, .082f), new Vector2(.759f, .935f));
+            Place(area, new Vector2(.26f, .25f), new Vector2(.74f, .935f));
             var bounds = Rect("Hero artwork bounds", area);
             var fit = bounds.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -279,62 +339,65 @@ namespace StepQuest.Adventure
         void AddHeroStats(CharacterData hero)
         {
             var band = ui.Panel(content, "Hero vitals");
-            ui.ApplyFrame(band, ui.GildedPanel);
+            ui.ApplyFrame(band, ui.Inset);
             band.raycastTarget = false;
-            ui.Height(band, 102);
-            var vitals = Rect("Vitals values", band.transform);
-            Place(vitals, new Vector2(.035f, .06f), new Vector2(.965f, .94f));
-            AddMeter("HP", hero.health, hero.maxHealth, 0, new Color32(95, 189, 115, 255));
-            AddMeter("XP", hero.heroExp, hero.ExpToNextLevel(hero.heroLevel), .524f, ui.Theme.gold);
+            ui.Height(band, 92);
+            var heading = ui.Text(band.transform, "Hero Stats", ui.Theme.headingSize);
+            heading.alignment = TextAlignmentOptions.Center;
+            Place(heading.rectTransform, new Vector2(.10f, .59f), new Vector2(.90f, .99f));
+
             AddStat("ATK", hero.attackPower, ui.AttackGlyph, 0);
             AddStat("DEF", hero.defensePower, ui.DefenseGlyph, 1);
             AddStat("SPD", hero.speed, ui.SpeedGlyph, 2);
 
-            void AddMeter(string name, int current, int max, float left, Color tint)
-            {
-                var meter = Rect(name + " meter", vitals);
-                Place(meter, new Vector2(left, .02f), new Vector2(left + .476f, .43f));
-                var caption = ui.Body(meter, name, 20, ui.Theme.muted);
-                caption.alignment = TextAlignmentOptions.MidlineLeft;
-                Place(caption.rectTransform, new Vector2(0, .22f), new Vector2(.20f, 1));
-                var amount = ui.Body(meter, current.ToString("N0") + " / " + max.ToString("N0"), 21);
-                amount.alignment = TextAlignmentOptions.MidlineRight;
-                amount.textWrappingMode = TextWrappingModes.NoWrap;
-                amount.enableAutoSizing = true;
-                amount.fontSizeMin = 15 * UiScale;
-                amount.fontSizeMax = 21 * UiScale;
-                Place(amount.rectTransform, new Vector2(.22f, .22f), Vector2.one);
-                var track = Image("Track", meter, null);
-                track.color = ui.Theme.ink;
-                track.raycastTarget = false;
-                Place(track.rectTransform, Vector2.zero, new Vector2(1, .14f));
-                var fill = Image("Progress", track.transform, null);
-                fill.color = tint;
-                fill.raycastTarget = false;
-                Place(fill.rectTransform, Vector2.zero, new Vector2(max > 0 ? Mathf.Clamp01((float)current / max) : 0, 1));
-            }
-
             void AddStat(string name, int value, Sprite glyph, int column)
             {
-                var tile = ui.Panel(vitals, name + " stat", true);
+                var tile = ui.Panel(band.transform, name + " stat");
+                ui.ApplyFrame(tile, ui.GildedPanel);
                 tile.raycastTarget = false;
-                float left = column * .34f;
-                Place(tile.rectTransform, new Vector2(left, .49f), new Vector2(left + .32f, .985f));
+                float left = .027f + column * .32f;
+                Place(tile.rectTransform, new Vector2(left, .07f), new Vector2(left + .306f, .61f));
                 var icon = Image(name + " icon", tile.transform, glyph);
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                Place(icon.rectTransform, new Vector2(.08f, .22f), new Vector2(.25f, .78f));
-                var caption = ui.Body(tile.transform, name, 16, ui.Theme.muted);
+                Place(icon.rectTransform, new Vector2(.085f, .22f), new Vector2(.29f, .78f));
+                var caption = ui.Body(tile.transform, name, ui.Theme.secondarySize);
                 caption.alignment = TextAlignmentOptions.MidlineLeft;
-                Place(caption.rectTransform, new Vector2(.33f, .49f), new Vector2(.94f, .96f));
-                var stat = ui.Body(tile.transform, value.ToString("N0"), 25, ui.Theme.gold);
-                stat.fontStyle = FontStyles.Bold;
+                Place(caption.rectTransform, new Vector2(.35f, .51f), new Vector2(.94f, .94f));
+                var stat = ui.Body(tile.transform, value.ToString("N0"), ui.Theme.valueSize);
                 stat.alignment = TextAlignmentOptions.MidlineLeft;
                 stat.textWrappingMode = TextWrappingModes.NoWrap;
                 stat.enableAutoSizing = true;
-                stat.fontSizeMax = 25 * UiScale;
-                stat.fontSizeMin = 16 * UiScale;
-                Place(stat.rectTransform, new Vector2(.33f, .045f), new Vector2(.94f, .53f));
+                stat.fontSizeMax = ui.Theme.valueSize * UiScale;
+                stat.fontSizeMin = 20 * UiScale;
+                Place(stat.rectTransform, new Vector2(.35f, .04f), new Vector2(.94f, .59f));
+            }
+        }
+
+        void AddHeroMeters(CharacterData hero)
+        {
+            AddMeter("HP", hero.health, hero.maxHealth, ui.HealthFill, ui.Theme.health);
+            AddMeter("XP", hero.heroExp, hero.ExpToNextLevel(hero.heroLevel), ui.ExperienceFill, ui.Theme.gold);
+
+            void AddMeter(string name, int current, int max, Sprite art, Color fallback)
+            {
+                var meter = ui.Panel(content, name + " meter");
+                ui.ApplyFrame(meter, ui.MeterFrame);
+                ui.Height(meter, 42);
+                meter.raycastTarget = false;
+                var caption = ui.Body(meter.transform, name, ui.Theme.buttonSize);
+                caption.alignment = TextAlignmentOptions.Center;
+                Place(caption.rectTransform, new Vector2(.02f, 0), new Vector2(.17f, 1));
+                var track = Image("Meter track", meter.transform, null);
+                track.color = ui.Theme.ink;
+                track.raycastTarget = false;
+                Place(track.rectTransform, new Vector2(.19f, .20f), new Vector2(.966f, .80f));
+                var fill = Image("Progress", track.transform, art);
+                fill.color = art == null ? fallback : Color.white;
+                fill.raycastTarget = false;
+                Place(fill.rectTransform, Vector2.zero, new Vector2(max > 0 ? Mathf.Clamp01((float)current / max) : 0, 1));
+                var amount = ui.Body(track.transform, current.ToString("N0") + " / " + max.ToString("N0"), ui.Theme.valueSize);
+                amount.alignment = TextAlignmentOptions.Center;
             }
         }
 
@@ -379,11 +442,20 @@ namespace StepQuest.Adventure
             ui.Height(MakeButton(content, "Back to " + HeroName(hero), () => ShowHero(hero)), 60);
         }
 
-        void AddHeroSkills(CharacterData hero)
+        void AddHeroSkills(CharacterData hero, Transform parent, UnityEngine.Events.UnityAction close)
         {
-            var heading = Label(SkillCount(), 28);
-            heading.color = ui.Theme.ink;
-            var tiles = Rect("Skill icons", content);
+            var strip = ui.Panel(parent, "Skill tray frame");
+            ui.ApplyFrame(strip, ui.ManorStone);
+            strip.raycastTarget = false;
+            ui.Stack(strip.transform, 8, 4);
+            var header = Rect("Skill tray heading", strip.transform);
+            ui.Height(header, 58);
+            var heading = ui.Body(header, SkillCount(), ui.Theme.headingSize);
+            heading.alignment = TextAlignmentOptions.MidlineLeft;
+            Place(heading.rectTransform, new Vector2(.02f, 0), new Vector2(.60f, 1));
+            var hide = ui.ManorButton(header, "Hide skills", close);
+            Place((RectTransform)hide.transform, new Vector2(.63f, .01f), new Vector2(.98f, .99f));
+            var tiles = Rect("Skill icons", strip.transform);
             var grid = tiles.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize = Vector2.one * 68 * UiScale;
             grid.spacing = Vector2.one * 9 * UiScale;
@@ -416,7 +488,7 @@ namespace StepQuest.Adventure
                 void RefreshTile()
                 {
                     bool equipped = hero.equippedSkills.Contains(type);
-                    tile.image.color = equipped ? ui.Theme.selection : ui.Theme.parchmentShade;
+                    ui.ApplyFrame(tile.image, equipped ? ui.RareWell : ui.EquipmentWell);
                     badge.gameObject.SetActive(equipped);
                     heading.text = SkillCount();
                 }
@@ -450,7 +522,7 @@ namespace StepQuest.Adventure
 
             const float padding = 14, gap = 8, headingHeight = 51, actionHeight = 66;
             var card = ui.Panel(overlay, "Skill popup");
-            ui.ApplyFrame(card, ui.Surface);
+            ui.ApplyFrame(card, ui.Inset);
             Place(card.rectTransform, new Vector2(.045f, .025f), new Vector2(.955f, .025f));
             card.rectTransform.pivot = new Vector2(.5f, 0);
             ui.Stack(card.transform, padding, gap);
@@ -465,8 +537,7 @@ namespace StepQuest.Adventure
             icon.rectTransform.anchorMax = new Vector2(0, 1);
             icon.rectTransform.offsetMin = Vector2.zero;
             icon.rectTransform.offsetMax = new Vector2(48 * UiScale, 0);
-            var title = ui.Body(heading, skill.skillName, 29);
-            title.fontStyle = FontStyles.Bold;
+            var title = ui.Body(heading, skill.skillName, ui.Theme.headingSize);
             title.alignment = TextAlignmentOptions.MidlineLeft;
             title.rectTransform.offsetMin = new Vector2(60 * UiScale, 0);
 
@@ -487,7 +558,7 @@ namespace StepQuest.Adventure
             ui.Stack(body, 0, 5);
             body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = body;
-            if (!string.IsNullOrWhiteSpace(skill.description)) ui.Body(body, skill.description, 23);
+            if (!string.IsNullOrWhiteSpace(skill.description)) ui.Body(body, skill.description, ui.Theme.bodySize);
 
             string cost = "Passive skill";
             if (skill.isActiveSkill)
@@ -497,8 +568,8 @@ namespace StepQuest.Adventure
                 if (skill.cooldownTurns > 0)
                     cost += " · " + skill.cooldownTurns + (skill.cooldownTurns == 1 ? " round" : " rounds") + " cooldown";
             }
-            ui.Body(body, cost, 20, ui.Theme.muted);
-            var notice = ui.Body(body, "", 20, ui.Theme.warning);
+            ui.Body(body, cost, ui.Theme.secondarySize, ui.Theme.muted);
+            var notice = ui.Body(body, "", ui.Theme.secondarySize, ui.Theme.warning);
 
             var actions = Rect("Skill popup actions", card.transform);
             ui.Height(actions, actionHeight);

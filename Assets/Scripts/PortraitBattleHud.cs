@@ -46,8 +46,9 @@ public sealed partial class PortraitBattleHud : IDisposable
         scaler.referenceResolution = new Vector2(480, 854);
         scaler.matchWidthOrHeight = 0;
 
+        var headerBackdrop = ui.HeaderBackdrop(root.transform);
         safe = RpgUi.Rect("Safe area", root.transform);
-        safe.gameObject.AddComponent<RpgSafeWindow>().SetBounds(Vector2.zero, Vector2.one);
+        safe.gameObject.AddComponent<RpgSafeWindow>().SetBounds(Vector2.zero, Vector2.one, headerBackdrop);
         var arena = RpgUi.Rect("Battlefield targets", safe);
         var tap = arena.gameObject.AddComponent<Image>();
         tap.color = Color.clear;
@@ -55,13 +56,13 @@ public sealed partial class PortraitBattleHud : IDisposable
         worldMarks = RpgUi.Rect("Enemy markers", safe);
 
         var header = Surface("Encounter header", safe);
-        Pin(header.rectTransform, true, 6, 66);
-        var title = Label(header.rectTransform, battle.PortraitEncounterTitle, 29, .035f, .35f, .72f, .94f, true);
+        Pin(header.rectTransform, true, 0, 72);
+        var title = Label(header.rectTransform, battle.PortraitEncounterTitle, ui.Theme.headingSize, .035f, .35f, .72f, .94f, true);
         title.alignment = TextAlignmentOptions.MidlineLeft;
-        encounterContext = Label(header.rectTransform, battle.PortraitEncounterContext, 17, .035f, .04f, .97f, .41f);
+        encounterContext = Label(header.rectTransform, battle.PortraitEncounterContext, ui.Theme.secondarySize, .035f, .04f, .97f, .41f);
         encounterContext.alignment = TextAlignmentOptions.MidlineLeft;
         encounterContext.color = ui.Theme.muted;
-        phase = Label(header.rectTransform, "", 17, .71f, .42f, .965f, .91f);
+        phase = Label(header.rectTransform, "", ui.Theme.secondarySize, .71f, .42f, .965f, .91f);
         phase.alignment = TextAlignmentOptions.MidlineRight;
         phase.color = ui.Theme.gold;
 
@@ -76,9 +77,9 @@ public sealed partial class PortraitBattleHud : IDisposable
         Pin(dock.rectTransform, false, 6, 172);
         dock.raycastTarget = true;
 
-        turnHeading = Label(dock.rectTransform, "", 28, .035f, .72f, .97f, .97f, true);
+        turnHeading = Label(dock.rectTransform, "", ui.Theme.headingSize, .035f, .72f, .97f, .97f);
         turnHeading.alignment = TextAlignmentOptions.MidlineLeft;
-        instruction = Label(dock.rectTransform, "", 17, .035f, .52f, .97f, .75f);
+        instruction = Label(dock.rectTransform, "", ui.Theme.secondarySize, .035f, .52f, .97f, .75f);
         instruction.alignment = TextAlignmentOptions.MidlineLeft;
         instruction.color = ui.Theme.muted;
 
@@ -86,7 +87,7 @@ public sealed partial class PortraitBattleHud : IDisposable
         Place(skillRow, .03f, .06f, .97f, .52f);
         targetRow = RpgUi.Rect("Choose a target", dock.transform);
         Place(targetRow, .03f, .06f, .97f, .52f);
-        feedback = Label(safe, "", 22, 0, 0, 1, 1, true);
+        feedback = Label(safe, "", ui.Theme.bodySize, 0, 0, 1, 1);
         Pin(feedback.rectTransform, false, 270, 33);
         feedback.color = ui.Theme.light;
         feedback.gameObject.SetActive(false);
@@ -114,7 +115,7 @@ public sealed partial class PortraitBattleHud : IDisposable
                 button.onClick.AddListener(() => Target(actor));
                 var face = Surface("Opponent letter", pin, true);
                 Place(face.rectTransform, .17f, .20f, .83f, .80f);
-                var label = Label(face.rectTransform, Letter(index), 20, 0, 0, 1, 1, true);
+                var label = Label(face.rectTransform, Letter(index), 20, 0, 0, 1, 1);
                 label.color = ui.Theme.light;
                 markers.Add((actor, pin, face, button));
             }
@@ -243,7 +244,7 @@ public sealed partial class PortraitBattleHud : IDisposable
             name.textWrappingMode = TextWrappingModes.NoWrap;
             name.alignment = TextAlignmentOptions.Center;
             if (skill.iconImage != null) Portrait(image.rectTransform, skill.iconImage, .36f, .59f, .64f, .97f);
-            var mp = Label(image.rectTransform, "", 14, 0, .04f, 1, .26f);
+            var mp = Label(image.rectTransform, "", 17, 0, .04f, 1, .26f);
             skills.Add(new SkillCard { button = button, cost = mp, skill = skill, ui = ui });
         }
     }
@@ -376,10 +377,10 @@ public sealed partial class PortraitBattleHud : IDisposable
         list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         ui.Stack(list, 5, 8);
         controller.content = list;
-        var heading = ui.Text(list, title, 38);
+        var heading = ui.Text(list, title, ui.Theme.titleSize);
         ui.Height(heading, 53);
         heading.color = ui.Theme.gold;
-        ui.Body(list, detail, 21, ui.Theme.muted);
+        ui.Body(list, detail, ui.Theme.bodySize, ui.Theme.muted);
         if (!string.IsNullOrEmpty(rewardLine))
         {
             var rewardBanner = Surface("Reward totals", list, true);
@@ -387,7 +388,7 @@ public sealed partial class PortraitBattleHud : IDisposable
             var line = Label(rewardBanner.rectTransform, rewardLine, 24, .03f, 0, .97f, 1);
             line.color = ui.Theme.light;
         }
-        foreach (string line in rewards.Where(line => !string.IsNullOrWhiteSpace(line))) ui.Body(list, line, 19, ui.Theme.muted);
+        foreach (string line in rewards.Where(line => !string.IsNullOrWhiteSpace(line))) ui.Body(list, line, ui.Theme.secondarySize, ui.Theme.muted);
         if (!string.IsNullOrEmpty(rewardLine))
         {
             foreach (var hero in battle.playerParty.OfType<Companion>())
@@ -441,8 +442,6 @@ public sealed partial class PortraitBattleHud : IDisposable
     {
         var button = ui.Button(parent, label, () => click(), mode);
         var text = button.GetComponentInChildren<TMP_Text>();
-        if (TMP_Settings.defaultFontAsset != null) text.font = TMP_Settings.defaultFontAsset;
-        text.fontSize = 19;
         text.margin = new Vector4(4, 2, 4, 2);
         return button;
     }

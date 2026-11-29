@@ -127,9 +127,14 @@ namespace StepQuest.Adventure
             veil.a = .90f;
             modal.GetComponent<Image>().color = veil;
             modal.transform.SetAsLastSibling();
+            var headerBackdrop = ui.HeaderBackdrop(modal.transform);
             var window = ui.Panel(modal.transform, "RPG window");
             ui.ApplyFrame(window, ui.Surface);
-            window.gameObject.AddComponent<RpgSafeWindow>().SetBounds(new Vector2(.025f, .035f), new Vector2(.975f, .965f));
+            window.gameObject.AddComponent<RpgSafeWindow>().SetBounds(new Vector2(.025f, .035f), new Vector2(.975f, 1), headerBackdrop);
+            var lining = ui.Panel(window.transform, "Window lining", true);
+            lining.raycastTarget = false;
+            lining.rectTransform.offsetMin = Vector2.one * 9 * UiScale;
+            lining.rectTransform.offsetMax = -lining.rectTransform.offsetMin;
             var viewport = Rect("Viewport", window.transform);
             panelViewport = viewport;
             viewport.offsetMin = new Vector2(15, 16 + footerHeight) * UiScale;
@@ -159,6 +164,7 @@ namespace StepQuest.Adventure
             ResetCreatureDisplay();
             ResetWalkingDisplay();
             skillPopup = null;
+            heroStepBalance = heroGoldBalance = null;
             panelHeader = panelViewport = null;
             actionFooter = null;
             if (modal != null) { modal.SetActive(false); Destroy(modal); modal = null; }
@@ -188,18 +194,23 @@ namespace StepQuest.Adventure
         {
             if (size >= 30 && panelHeader != null && panelHeader.childCount == 0)
             {
-                var heading = ui.Text(panelHeader, value, 34, ui.Theme.light);
-                heading.alignment = TextAlignmentOptions.MidlineLeft;
+                var plate = ui.Panel(panelHeader, "Title plate");
+                ui.ApplyFrame(plate, ui.GildedPanel);
+                plate.raycastTarget = false;
+                var heading = ui.Text(panelHeader, value, ui.Theme.titleSize);
+                heading.alignment = TextAlignmentOptions.Center;
+                heading.margin = new Vector4(14, 4, 14, 4) * UiScale;
                 heading.enableAutoSizing = true;
                 heading.fontSizeMin = 22 * UiScale;
-                heading.fontSizeMax = 34 * UiScale;
+                heading.fontSizeMax = ui.Theme.titleSize * UiScale;
                 heading.textWrappingMode = TextWrappingModes.NoWrap;
                 heading.overflowMode = TextOverflowModes.Ellipsis;
                 panelViewport.offsetMax = new Vector2(-15, -70) * UiScale;
                 return heading;
             }
-            var t = ui.Body(content, value, Mathf.Min(size, 26), size >= 28 ? ui.Theme.light : ui.Theme.muted);
-            t.gameObject.AddComponent<LayoutElement>().minHeight = (Mathf.Min(size, 26) + 6) * UiScale;
+            var textSize = size >= 28 ? ui.Theme.headingSize : Mathf.Clamp(size, ui.Theme.secondarySize, ui.Theme.bodySize);
+            var t = ui.Body(content, value, textSize, size >= 28 ? ui.Theme.light : ui.Theme.muted);
+            t.gameObject.AddComponent<LayoutElement>().minHeight = (textSize + 6) * UiScale;
             return t;
         }
         Button MakeButton(Transform parent, string title, UnityEngine.Events.UnityAction action)
@@ -207,10 +218,6 @@ namespace StepQuest.Adventure
             bool back = title.StartsWith("Back") || title == "Close";
             if (back && parent == content && actionFooter != null) parent = actionFooter;
             return ui.Button(parent, title, action, back ? RpgButtonKind.Navigation : RpgButtonKind.Secondary);
-        }
-        TMP_Text Text(Transform parent, string value, float size)
-        {
-            return ui.Text(parent, value, size);
         }
         void GoldLine(long balance, int? cost = null)
         {

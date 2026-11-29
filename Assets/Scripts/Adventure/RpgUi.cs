@@ -15,18 +15,17 @@ namespace StepQuest.Adventure
     public sealed class RpgUi : IDisposable
     {
         public readonly RpgUiTheme Theme;
-        public readonly TMP_FontAsset Font;
+        public readonly TMP_FontAsset Font, BodyFont;
         public readonly Sprite Window, Inset, Surface, Parchment, EquipmentWell, PictureRim, GildedPanel;
         public readonly Sprite ManorWood, ManorStone, ManorParchment, ManorRim;
-        public readonly Sprite Steps, StepsInk, Check;
+        public readonly Sprite RareWell, MeterFrame, HealthFill, EnemyHealthFill, ExperienceFill, EnergyFill;
+        public readonly Sprite Steps, Check;
         readonly List<Sprite> sprites = new List<Sprite>();
         readonly List<Texture2D> textures = new List<Texture2D>();
-        readonly Sprite primary, secondary, navigation, pressed, disabled, highlight, secondaryPressed, secondaryHighlight, sign;
-        readonly Sprite manorButton, manorFocus, manorPressed;
+        readonly Sprite primary, secondary, navigation, pressed, disabled, primaryDisabled, highlight, secondaryPressed, secondaryHighlight, sign;
         readonly bool ownsTheme;
-        Sprite heroStage, attackGlyph, defenseGlyph, speedGlyph, villageRibbon, villagePin, manorCrest, backArrow, bagGlyph;
+        Sprite attackGlyph, defenseGlyph, speedGlyph, villageRibbon, villagePin, manorCrest, backArrow, bagGlyph;
         public float Scale { get; set; }
-        public Sprite HeroStage => heroStage ??= Frame("Hero recess", Theme.inset, Theme.parchmentShade, true, clipped: true);
         public Sprite AttackGlyph => attackGlyph ??= PixelIcon("Attack", Theme.light,
             ".....##", "....###", "...###.", "#.###..", ".###...", ".##....", "#.#....");
         public Sprite DefenseGlyph => defenseGlyph ??= PixelIcon("Defense", Theme.light,
@@ -49,43 +48,37 @@ namespace StepQuest.Adventure
             Scale = scale;
             Theme = Resources.Load<RpgUiTheme>("Adventure/RpgUiTheme");
             if (Theme == null) { Theme = ScriptableObject.CreateInstance<RpgUiTheme>(); ownsTheme = true; }
-            var source = Theme.pixelFont != null ? Theme.pixelFont : Resources.Load<Font>(
-                "Sprites/GUI/Complete_UI_Essential_Pack_v2.3/Font/TTF (16px)/Toriko");
-            // Raster atlas at its designed pixel size. Integer font sizes and point
-            // filtering preserve the actual pixel glyphs instead of smoothing them.
-            if (source != null)
-            {
-                Font = TMP_FontAsset.CreateFontAsset(source, 16, 1, GlyphRenderMode.RASTER_HINTED,
-                    512, 512, AtlasPopulationMode.Dynamic);
-                if (Theme.pixelFontShader != null) Font.material.shader = Theme.pixelFontShader;
-                Font.atlasTextures[0].filterMode = FilterMode.Point;
-            }
-            Window = Frame("RPG window", Theme.window, Theme.edge, false);
-            Inset = Frame("RPG inset", Theme.inset, Theme.edge, false);
-            Surface = Frame("RPG surface", Theme.surface, Theme.edge, true, clipped: true);
+            Font = PixelFont(Resources.Load<Font>("PixelUi/Righteous"), 32, .43f)
+                ?? PixelFont(Theme.pixelFont, 32, 1);
+            BodyFont = PixelFont(Resources.Load<Font>("PixelUi/m5x7"), 16, 1.35f);
+            if (BodyFont != null && Font != null) BodyFont.fallbackFontAssetTable = new List<TMP_FontAsset> { Font };
+            Window = PackSprite("panel_wood_dark") ?? Frame("RPG window", Theme.window, Theme.edge, false);
+            Inset = PackSprite("panel_tooltip_dark") ?? Frame("RPG inset", Theme.inset, Theme.edge, false);
+            Surface = Window;
             var brass = Color.Lerp(Theme.edge, Theme.accent, .54f);
-            GildedPanel = Frame("Gilded walnut panel", Theme.inset, brass, true, clipped: true);
-            var oldGold = new Color32(201, 141, 36, 255);
-            ManorWood = Frame("Manor walnut", new Color32(48, 34, 26, 255), oldGold, true, clipped: true, layered: true);
-            ManorStone = Frame("Manor stone", new Color32(57, 45, 37, 255), new Color32(166, 137, 98, 255),
-                true, clipped: true, layered: true);
-            ManorParchment = Frame("Manor parchment", new Color32(194, 162, 111, 255), new Color32(145, 111, 69, 255),
-                true, clipped: true, layered: true);
-            ManorRim = Frame("Manor scenery rim", Color.clear, oldGold, true, clipped: true, layered: true);
-            manorButton = Frame("Manor gold button", new Color32(117, 64, 11, 255), oldGold, true, clipped: true, layered: true);
-            manorFocus = Frame("Manor focused button", new Color32(143, 76, 13, 255), Theme.gold, true, clipped: true, layered: true);
-            manorPressed = Frame("Manor pressed button", new Color32(88, 48, 12, 255), oldGold, false, clipped: true, layered: true);
-            Parchment = Frame("RPG parchment", Theme.parchment, Theme.edge, true, clipped: true);
-            EquipmentWell = Frame("RPG equipment socket", Color.white, Color.white, false, clipped: true);
-            PictureRim = Frame("RPG picture rim", Color.clear, brass, true, clipped: true);
-            primary = Frame("RPG brass action", Theme.accent, Theme.gold, false, clipped: true);
-            secondary = Frame("RPG copper action", Theme.secondary, Theme.edge, false, clipped: true);
-            navigation = Frame("RPG parchment action", Theme.parchmentShade, Theme.gold, false, clipped: true);
-            highlight = Frame("RPG brass focused", Theme.gold, Theme.light, false, clipped: true);
-            pressed = Frame("RPG brass pressed", Color.Lerp(Theme.accent, Theme.secondary, .34f), Theme.edge, false, clipped: true);
-            secondaryHighlight = Frame("RPG copper focused", Color.Lerp(Theme.secondary, Theme.edge, .13f), Theme.gold, false, clipped: true);
-            secondaryPressed = Frame("RPG copper pressed", Theme.surface, Theme.edge, false, clipped: true);
-            disabled = Frame("RPG disabled", Theme.surface, Color.Lerp(Theme.edge, Theme.ink, .45f), false);
+            GildedPanel = Frame("Gilded walnut panel", Theme.inset, brass, true, clipped: true, layered: true);
+            ManorWood = Window;
+            ManorStone = PackSprite("panel_iron_dark") ?? Inset;
+            Parchment = PackSprite("dark_ages") ?? Frame("RPG parchment", Theme.parchment, Theme.edge, true, clipped: true);
+            ManorParchment = Parchment;
+            ManorRim = Frame("Manor scenery rim", Color.clear, brass, true, clipped: true, layered: true);
+            PictureRim = ManorRim;
+            EquipmentWell = PackSprite("slot_common_normal") ?? Inset;
+            RareWell = PackSprite("slot_rare_normal") ?? EquipmentWell;
+            MeterFrame = PackSprite("bar_frame") ?? Inset;
+            HealthFill = PackSprite("fill_stamina");
+            EnemyHealthFill = PackSprite("fill_health");
+            ExperienceFill = PackSprite("fill_xp");
+            EnergyFill = PackSprite("fill_mana");
+            primary = PackSprite("btn_wood_normal") ?? GildedPanel;
+            secondary = PackSprite("btn_iron_normal") ?? Inset;
+            navigation = secondary;
+            highlight = PackSprite("btn_wood_hover") ?? primary;
+            pressed = PackSprite("btn_wood_pressed") ?? primary;
+            secondaryHighlight = PackSprite("btn_iron_hover") ?? secondary;
+            secondaryPressed = PackSprite("btn_iron_pressed") ?? secondary;
+            disabled = PackSprite("btn_iron_disabled") ?? Inset;
+            primaryDisabled = PackSprite("btn_wood_disabled") ?? disabled;
             sign = Frame("RPG sign", Theme.secondary, Theme.ink, false, clipped: true);
             string[] footprints =
             {
@@ -95,9 +88,24 @@ namespace StepQuest.Adventure
                 ".##...........", "..............", ".##...........", ".##..........."
             };
             Steps = PixelIcon("Footprints", Theme.energy, footprints);
-            StepsInk = PixelIcon("Dark footprints", Theme.ink, footprints);
             Check = PixelIcon("Check", Color.white,
                 ".......", "......#", ".....##", "#...##.", "##.##..", ".###...", "..#....");
+        }
+
+        static Sprite PackSprite(string name) => Resources.Load<Sprite>("PixelUi/" + name);
+
+        TMP_FontAsset PixelFont(Font source, int sampling, float metricScale)
+        {
+            if (source == null) return null;
+            var font = TMP_FontAsset.CreateFontAsset(source, sampling, 1, GlyphRenderMode.RASTER_HINTED,
+                512, 512, AtlasPopulationMode.Dynamic);
+            // The two fonts use different face scales at their native raster sizes.
+            var face = font.faceInfo;
+            face.scale *= metricScale;
+            font.faceInfo = face;
+            if (Theme.pixelFontShader != null) font.material.shader = Theme.pixelFontShader;
+            font.atlasTextures[0].filterMode = FilterMode.Point;
+            return font;
         }
 
         Sprite PixelIcon(string name, Color color, params string[] rows)
@@ -191,12 +199,20 @@ namespace StepQuest.Adventure
             var image = Rect(name, parent).gameObject.AddComponent<Image>();
             ApplyFrame(image, inset ? Inset : Window); return image;
         }
+        public RectTransform HeaderBackdrop(Transform parent)
+        {
+            var backing = Rect("Header backdrop", parent).gameObject.AddComponent<Image>();
+            backing.color = Theme.surface;
+            backing.raycastTarget = false;
+            return backing.rectTransform;
+        }
         public void ApplyFrame(Image image, Sprite sprite)
         {
             image.sprite = sprite;
             image.color = Color.white;
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 1f / (2 * Scale);
+            image.type = sprite == Window || sprite == ManorStone ? Image.Type.Tiled : Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = sprite.texture.name.StartsWith("panel_", StringComparison.Ordinal)
+                ? 1f / Scale : 1f / (2 * Scale);
         }
 
         public Image Nameplate(Transform parent, string name)
@@ -211,6 +227,8 @@ namespace StepQuest.Adventure
             if (Font != null) label.font = Font;
             label.text = value; label.fontSize = Mathf.Round(size * Scale);
             label.fontStyle = FontStyles.Normal; label.color = color ?? Theme.light;
+            label.characterSpacing = 0;
+            label.fontWeight = FontWeight.Regular;
             label.raycastTarget = false; label.lineSpacing = 5;
             label.textWrappingMode = TextWrappingModes.Normal;
             label.overflowMode = TextOverflowModes.Overflow;
@@ -220,7 +238,7 @@ namespace StepQuest.Adventure
         public TMP_Text Body(Transform parent, string value, float size, Color? color = null)
         {
             var label = Text(parent, value, size, color);
-            if (TMP_Settings.defaultFontAsset != null) label.font = TMP_Settings.defaultFontAsset;
+            if (BodyFont != null) label.font = BodyFont;
             label.lineSpacing = 1;
             return label;
         }
@@ -279,12 +297,12 @@ namespace StepQuest.Adventure
         }
         public TMP_Text Heading(Transform parent, string value)
         {
-            var label = Text(parent, value, Theme.titleSize); Height(label, 38); return label;
+            var label = Text(parent, value, Theme.headingSize); Height(label, 38); return label;
         }
         public TMP_Text Paragraph(Transform parent, string value)
         {
-            var label = Text(parent, value, Theme.bodySize, Theme.muted);
-            label.gameObject.AddComponent<LayoutElement>().minHeight = 30 * Scale;
+            var label = Body(parent, value, Theme.bodySize, Theme.muted);
+            label.gameObject.AddComponent<LayoutElement>().minHeight = (Theme.bodySize + 8) * Scale;
             return label;
         }
         public Button Button(Transform parent, string title, UnityAction action, RpgButtonKind kind = RpgButtonKind.Secondary)
@@ -293,14 +311,14 @@ namespace StepQuest.Adventure
             ApplyButton(button, kind);
             if (action != null) button.onClick.AddListener(action);
             Height(button, kind == RpgButtonKind.Primary ? 60 : kind == RpgButtonKind.Navigation ? 48 : 52);
-            var label = Body(panel.transform, title, kind == RpgButtonKind.Primary ? 22 : 20);
-            label.alignment = TextAlignmentOptions.Center;
+            var label = Body(panel.transform, title, Theme.buttonSize);
+            label.alignment = TextAlignmentOptions.Midline;
             label.margin = new Vector4(8, 5, 8, 5) * Scale;
             var layout = panel.gameObject.AddComponent<RpgButtonLayout>();
             layout.label = label; layout.minimumHeight = panel.GetComponent<LayoutElement>().minHeight;
             layout.padding = 8 * Scale;
             var visual = panel.gameObject.AddComponent<RpgButtonState>();
-            visual.Initialize(button, label, kind == RpgButtonKind.Secondary ? Theme.light : Theme.ink, Theme.muted);
+            visual.Initialize(button, label, Theme.light, Theme.muted);
             return button;
         }
         public void ApplyButton(Button button, RpgButtonKind kind)
@@ -309,24 +327,21 @@ namespace StepQuest.Adventure
             ApplyFrame(graphic, kind == RpgButtonKind.Primary ? primary : kind == RpgButtonKind.Navigation ? navigation : secondary);
             graphic.raycastTarget = true; button.targetGraphic = graphic;
             button.transition = Selectable.Transition.SpriteSwap;
-            var focus = kind == RpgButtonKind.Secondary ? secondaryHighlight : highlight;
+            var focus = kind == RpgButtonKind.Primary ? highlight : secondaryHighlight;
             button.spriteState = new SpriteState { highlightedSprite = focus, selectedSprite = focus,
-                pressedSprite = kind == RpgButtonKind.Secondary ? secondaryPressed : pressed, disabledSprite = disabled };
+                pressedSprite = kind == RpgButtonKind.Primary ? pressed : secondaryPressed,
+                disabledSprite = kind == RpgButtonKind.Primary ? primaryDisabled : disabled };
             var navigationSettings = button.navigation; navigationSettings.mode = Navigation.Mode.Automatic;
             button.navigation = navigationSettings;
         }
 
         public Button ManorButton(Transform parent, string title, UnityAction action, Sprite icon = null)
         {
-            var button = Button(parent, title, action);
-            ApplyFrame(button.image, manorButton);
-            button.spriteState = new SpriteState { highlightedSprite = manorFocus, selectedSprite = manorFocus,
-                pressedSprite = manorPressed, disabledSprite = disabled };
+            var button = Button(parent, title, action, RpgButtonKind.Primary);
             var label = button.GetComponentInChildren<TMP_Text>();
-            if (Font != null) label.font = Font;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 19 * Scale;
-            label.fontSizeMax = 30 * Scale;
+            label.fontSizeMin = Theme.secondarySize * Scale;
+            label.fontSizeMax = Theme.headingSize * Scale;
             label.margin = new Vector4(4, 4, 4, 4) * Scale;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
@@ -357,11 +372,11 @@ namespace StepQuest.Adventure
         public TMP_Text InfoRow(Transform parent, string title, string value, Sprite icon = null)
         {
             var panel = Panel(parent, title, true); Height(panel, 42);
-            var label = Text(panel.transform, title, 20, Theme.muted);
+            var label = Body(panel.transform, title, Theme.secondarySize, Theme.muted);
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.rectTransform.anchorMax = new Vector2(.40f, 1);
             label.margin = new Vector4(icon == null ? 12 : 40, 4, 0, 4) * Scale;
-            var detail = Text(panel.transform, value, 21);
+            var detail = Body(panel.transform, value, Theme.buttonSize);
             detail.alignment = TextAlignmentOptions.MidlineRight;
             detail.rectTransform.anchorMin = new Vector2(.40f, 0);
             detail.margin = new Vector4(0, 4, 12, 4) * Scale;
@@ -382,10 +397,10 @@ namespace StepQuest.Adventure
             art.rectTransform.pivot = new Vector2(0, .5f);
             art.rectTransform.anchoredPosition = new Vector2(8 * Scale, 0);
             art.rectTransform.sizeDelta = new Vector2(48, 48) * Scale;
-            var label = Text(row.transform, name + "  <color=#B4A78F>Lv " + level + "</color>", 21);
+            var label = Body(row.transform, name + "  Lv " + level, Theme.bodySize);
             label.rectTransform.offsetMin = new Vector2(66, 30) * Scale;
             label.rectTransform.offsetMax = new Vector2(-10, -5) * Scale;
-            var health = Text(row.transform, "HP " + hp + " / " + maxHp, 18, Theme.muted);
+            var health = Body(row.transform, "HP " + hp + " / " + maxHp, Theme.secondarySize, Theme.muted);
             health.rectTransform.offsetMin = new Vector2(66, 7) * Scale;
             health.rectTransform.offsetMax = new Vector2(-10, -32) * Scale;
         }
@@ -393,12 +408,16 @@ namespace StepQuest.Adventure
         {
             foreach (var sprite in sprites) Destroy(sprite);
             foreach (var texture in textures) Destroy(texture);
-            if (Font != null)
-            {
-                foreach (var atlas in Font.atlasTextures) Destroy(atlas);
-                Destroy(Font.material); Destroy(Font);
-            }
+            ReleaseFont(BodyFont);
+            ReleaseFont(Font);
             if (ownsTheme) Destroy(Theme);
+        }
+        static void ReleaseFont(TMP_FontAsset font)
+        {
+            if (font == null) return;
+            foreach (var atlas in font.atlasTextures) Destroy(atlas);
+            Destroy(font.material);
+            Destroy(font);
         }
         static void Destroy(UnityEngine.Object value)
         { if (Application.isPlaying) UnityEngine.Object.Destroy(value); else UnityEngine.Object.DestroyImmediate(value); }

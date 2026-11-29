@@ -35,9 +35,9 @@ namespace StepQuest.Adventure
             image.enabled = portrait != null;
             Place(image.rectTransform, new Vector2(.03f, .68f), new Vector2(.18f, .97f));
             float left = portrait == null ? .035f : .20f;
-            var main = MapText(mapDetails, title, 25, new Vector2(left, .80f), new Vector2(.86f, .98f));
+            var main = MapText(mapDetails, title, ui.Theme.headingSize, new Vector2(left, .80f), new Vector2(.86f, .98f), true);
             main.alignment = TextAlignmentOptions.MidlineLeft;
-            var sub = MapText(mapDetails, subtitle, 17, new Vector2(left, .66f), new Vector2(steps.HasValue ? .74f : .96f, .81f));
+            var sub = MapText(mapDetails, subtitle, ui.Theme.secondarySize, new Vector2(left, .64f), new Vector2(steps.HasValue ? .74f : .96f, .81f));
             sub.alignment = TextAlignmentOptions.MidlineLeft;
             sub.color = ui.Theme.muted;
             if (steps.HasValue)
@@ -175,18 +175,18 @@ namespace StepQuest.Adventure
                 icon.raycastTarget = false;
                 icon.preserveAspect = true;
                 Place(icon.rectTransform, new Vector2(.06f, .19f), new Vector2(.28f, .81f));
-                var label = MapText(box.transform, rewards[i].Item2, 15,
+                var label = MapText(box.transform, rewards[i].Item2, ui.Theme.secondarySize,
                     new Vector2(icon.enabled ? .28f : .04f, .11f), new Vector2(.97f, .89f));
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.enableAutoSizing = true;
-                label.fontSizeMin = 11 * UiScale;
-                label.fontSizeMax = 15 * UiScale;
+                label.fontSizeMin = 15 * UiScale;
+                label.fontSizeMax = ui.Theme.secondarySize * UiScale;
             }
         }
 
         TMP_Text MapDetailMessage(string message, bool warning, float low, float high)
         {
-            var label = MapText(mapDetails, message, 17, new Vector2(.04f, low), new Vector2(.96f, high));
+            var label = MapText(mapDetails, message, ui.Theme.secondarySize, new Vector2(.04f, low), new Vector2(.96f, high));
             label.color = warning ? ui.Theme.warning : ui.Theme.muted;
             label.alignment = TextAlignmentOptions.MidlineLeft;
             return label;

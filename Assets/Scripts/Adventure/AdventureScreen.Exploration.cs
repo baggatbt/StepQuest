@@ -77,11 +77,12 @@ namespace StepQuest.Adventure
             screen.color = ui.Theme.ink;
             screen.transform.SetAsLastSibling();
             overworldRoot = screen.gameObject;
+            var headerBackdrop = preview ? null : ui.HeaderBackdrop(screen.transform);
             mapWindow = Rect("Map safe area", screen.transform);
             var minimum = new Vector2(.025f, .035f);
-            var maximum = new Vector2(.975f, .965f);
+            var maximum = new Vector2(.975f, 1);
             if (preview) Place(mapWindow, minimum, maximum);
-            else mapWindow.gameObject.AddComponent<RpgSafeWindow>().SetBounds(minimum, maximum);
+            else mapWindow.gameObject.AddComponent<RpgSafeWindow>().SetBounds(minimum, maximum, headerBackdrop);
 
             var viewport = Rect("Region viewport", mapWindow);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -121,9 +122,9 @@ namespace StepQuest.Adventure
             PinTop(header.rectTransform, MapHeader);
             var back = ui.Button(header.transform, "Back", OpenTown, RpgButtonKind.Navigation);
             Place(back.GetComponent<RectTransform>(), new Vector2(.02f, .15f), new Vector2(.18f, .86f));
-            var title = MapText(header.transform, mapRegion.title, 26, new Vector2(.21f, .48f), new Vector2(.71f, .94f));
+            var title = MapText(header.transform, mapRegion.title, ui.Theme.headingSize, new Vector2(.21f, .48f), new Vector2(.71f, .94f), true);
             title.alignment = TextAlignmentOptions.MidlineLeft;
-            mapNotice = MapText(header.transform, "", 14, new Vector2(.21f, .19f), new Vector2(.96f, .48f));
+            mapNotice = MapText(header.transform, "", ui.Theme.secondarySize, new Vector2(.21f, .10f), new Vector2(.96f, .48f));
             mapNotice.alignment = TextAlignmentOptions.MidlineLeft;
             mapNotice.color = ui.Theme.gold;
             mapBalance = ui.IconValue(header.transform, "Step bank", ui.Steps, "", 22);
@@ -132,7 +133,7 @@ namespace StepQuest.Adventure
             var footer = ui.Panel(mapWindow, "Regional completion");
             ui.ApplyFrame(footer, ui.Surface);
             PinBottom(footer.rectTransform, 0, MapFooter);
-            mapProgress = MapText(footer.transform, "", 16, new Vector2(.04f, .38f), new Vector2(.63f, .96f));
+            mapProgress = MapText(footer.transform, "", ui.Theme.secondarySize, new Vector2(.04f, .38f), new Vector2(.63f, .96f));
             mapProgress.alignment = TextAlignmentOptions.MidlineLeft;
             var track = Image("Completion meter", footer.transform, null);
             track.raycastTarget = false;
@@ -250,7 +251,7 @@ namespace StepQuest.Adventure
             var banner = ui.Nameplate(target, "Encounter name");
             banner.raycastTarget = false;
             Place(banner.rectTransform, new Vector2(-.28f, -.06f), new Vector2(1.28f, .29f));
-            var caption = MapText(banner.transform, node.Title(townHub), 16, new Vector2(.025f, .03f), new Vector2(.975f, .97f));
+            var caption = MapText(banner.transform, node.Title(townHub), ui.Theme.secondarySize, new Vector2(.025f, .03f), new Vector2(.975f, .97f));
             var badgeBG = ui.Panel(target, "State marker", true);
             badgeBG.raycastTarget = false;
             Place(badgeBG.rectTransform, new Vector2(.69f, .69f), new Vector2(.99f, 1.01f));
@@ -439,9 +440,9 @@ namespace StepQuest.Adventure
             return sprite;
         }
 
-        TMP_Text MapText(Transform parent, string text, int size, Vector2 min, Vector2 max)
+        TMP_Text MapText(Transform parent, string text, float size, Vector2 min, Vector2 max, bool heading = false)
         {
-            var label = size >= 24 ? Text(parent, text, size) : ui.Body(parent, text, size);
+            var label = heading ? ui.Text(parent, text, size) : ui.Body(parent, text, size);
             Place(label.rectTransform, min, max);
             label.alignment = TextAlignmentOptions.Center;
             label.enableAutoSizing = true;

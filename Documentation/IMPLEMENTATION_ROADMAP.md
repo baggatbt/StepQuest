@@ -222,3 +222,16 @@ The active village illustration is now `BrambleVillagePixel.png`. This version u
 
 - Moved ATK, DEF, SPD, HP, and XP above the artwork. The hero stands centered in a walnut recess between the four equipment sockets. The profile uses parchment, layered brass trim, and a copper name ribbon. The village uses matching brass frames around the step and gold counters.
 - Unity compiled and passed 166 Play Mode checks across 320×568, 360×640, and 390×844. Checks covered all four hero sprites, displayed stat values, gear taps and rank badges, skill popups, and solo battle entry. All 126 gameplay checks passed. See `Logs/HeroProfileBoard-Final.log`.
+
+### Oakhold pixel-art UI overhaul
+
+- The village now shows the supplied terrain slice with the original header and footer cropped out. Seven in-world ribbons open the existing destinations. The safe-area bars use live steps and gold and the existing navigation.
+- Hero profiles share the village resource bar. The upper stat board and name ribbon sit above the full-body sprite and four equipment sockets. Green HP and gold XP meters sit below. A bottom skill tray opens over the profile and leaves the artwork in place when inspecting or changing skills.
+- Oakhold LITE supplies the shared frames, button states, slots, and meters. Dark Ages supplies the parchment. Righteous and m5x7 serve as the display and body fonts. The active service screens, map, party picker, battle HUD, timing prompts, and results share those components.
+- Unity compiled and passed 328 Play Mode checks. The 320×568, 360×640, and 390×844 runs covered the seven village destinations, gear and skill changes, loadout persistence, and paid solo entry. Combat checks at 720×1600 and 1080×1920 covered 1v1 and 3v3 formation, targeting, timed attack and block, victory rewards, camping, and defeat return. All 126 gameplay regression checks passed. See `Logs/PixelUiOverhaul-Final.log`, `Logs/PixelUiOverhaul-Village.log`, and `Logs/PixelUiOverhaul-Battle.log`.
+- The Unity Editor’s town, walking guide, overworld, and encounter previews passed at 720×1600 and 1080×1920. See `Logs/PixelUiOverhaul-Previews.log`. Physical-device review remains open.
+
+### Safe-area headers and typography
+
+- Portrait header controls align with the device safe-area edge. The matching wood backdrop extends to the top of the screen around cutouts.
+- Righteous is reserved for titles and major headings. Navigation, building names, counters, stats, and working text use regular m5x7 and the shared type scale. Village ribbons fit larger labels even with a narrow crop. Hero levels stay on one line.

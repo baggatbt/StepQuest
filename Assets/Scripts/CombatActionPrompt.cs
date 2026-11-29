@@ -24,7 +24,7 @@ public sealed class CombatActionPrompt : IDisposable
         float safeBottom = safeRoot == null && Screen.height > 0 ? Screen.safeArea.yMin / Screen.height : 0;
         r.anchorMin = new Vector2(.025f, safeBottom); r.anchorMax = new Vector2(.975f, safeBottom);
         r.offsetMin = new Vector2(0, 6 * scale); r.offsetMax = new Vector2(0, (safeRoot == null ? 146 : 178) * scale);
-        heading = ui.Body(r, "", 20, ui.Theme.light);
+        heading = ui.Body(r, "", ui.Theme.bodySize);
         Place(heading.rectTransform, new Vector2(.04f, .76f), new Vector2(.96f, .96f));
         heading.alignment = TextAlignmentOptions.Center;
         track = ui.Panel(r, "Timing track", true).rectTransform;
@@ -37,7 +37,6 @@ public sealed class CombatActionPrompt : IDisposable
         button = ui.Button(r, "", () => { }, RpgButtonKind.Primary);
         Place(button.GetComponent<RectTransform>(), new Vector2(.04f, .07f), new Vector2(.96f, .49f));
         actionLabel = button.GetComponentInChildren<TMP_Text>();
-        if (TMP_Settings.defaultFontAsset != null) actionLabel.font = TMP_Settings.defaultFontAsset;
         Control = button.gameObject.AddComponent<CombatActionControl>();
         root.SetActive(false);
     }

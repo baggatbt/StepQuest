@@ -65,8 +65,8 @@ namespace StepQuest.Adventure
             startLabel.alignment = TextAlignmentOptions.MidlineLeft;
             Place(startLabel.rectTransform, new Vector2(.02f, 0), new Vector2(.67f, 1));
             bool canStart = selected.Count >= min && PlayerData.Instance.inGameSteps >= cost;
-            var price = ui.IconValue(start.transform, "Entry steps", canStart ? ui.StepsInk : ui.Steps,
-                cost.ToString("N0"), 22, canStart ? ui.Theme.ink : ui.Theme.muted);
+            var price = ui.IconValue(start.transform, "Entry steps", ui.Steps,
+                cost.ToString("N0"), 24, canStart ? ui.Theme.light : ui.Theme.muted);
             Place((RectTransform)price.transform.parent, new Vector2(.71f, 0), new Vector2(.97f, 1));
             start.interactable = canStart;
             MakeButton(actionFooter, "Back to map", () => OpenAdventureMap(visit: visit));

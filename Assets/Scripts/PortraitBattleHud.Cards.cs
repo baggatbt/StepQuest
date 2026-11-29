@@ -13,12 +13,12 @@ public sealed partial class PortraitBattleHud
         Place(portrait, .05f, .18f, count == 1 ? .16f : .34f, .89f);
         Portrait(portrait, ActorArt(actor), .03f, .03f, .97f, .98f);
         float left = count == 1 ? .19f : .37f;
-        var title = Label(face.rectTransform, Display(actor), 18, left, .64f, .98f, .96f);
+        var title = Label(face.rectTransform, Display(actor), 20, left, .64f, .98f, .96f);
         title.alignment = TextAlignmentOptions.MidlineLeft;
-        var health = Label(face.rectTransform, "", 14, left, .38f, .94f, .66f);
+        var health = Label(face.rectTransform, "", 17, left, .38f, .94f, .66f);
         health.alignment = TextAlignmentOptions.MidlineLeft;
         var healthFill = Meter(face.transform, left, .37f, .93f, .43f);
-        var energy = Label(face.rectTransform, "", 14, left, .085f, .94f, .37f);
+        var energy = Label(face.rectTransform, "", 17, left, .085f, .94f, .37f);
         energy.alignment = TextAlignmentOptions.MidlineLeft;
         var energyFill = Meter(face.transform, left, .065f, .93f, .12f);
         Button target = null;
@@ -31,7 +31,7 @@ public sealed partial class PortraitBattleHud
             face.raycastTarget = true;
             if (count > 1)
             {
-                var letter = Label(face.rectTransform, Letter(index), 15, .07f, .05f, .28f, .30f, true);
+                var letter = Label(face.rectTransform, Letter(index), 18, .07f, .05f, .28f, .30f);
                 letter.color = ui.Theme.hostile;
                 energyFill.gameObject.SetActive(false);
             }
@@ -89,8 +89,9 @@ public sealed partial class PortraitBattleHud
                 lastMaxHealth = actor.maxHealth;
                 health.text = alive ? "HP " + actor.health + "/" + actor.maxHealth : "Down";
                 health.color = alive ? ui.Theme.light : ui.Theme.muted;
-                Fill(healthFill, actor.health, actor.maxHealth, enemy || actor.health * 3 <= actor.maxHealth
-                    ? ui.Theme.hostile : ui.Theme.health);
+                bool danger = enemy || actor.health * 3 <= actor.maxHealth;
+                Fill(healthFill, actor.health, actor.maxHealth, danger ? ui.EnemyHealthFill : ui.HealthFill,
+                    danger ? ui.Theme.hostile : ui.Theme.health);
             }
             if ((lastEnergy != actor.energy || lastMaxEnergy != actor.maxEnergy) && energyFill.gameObject.activeSelf)
             {
@@ -98,7 +99,7 @@ public sealed partial class PortraitBattleHud
                 lastMaxEnergy = actor.maxEnergy;
                 energy.text = "MP " + actor.energy + "/" + actor.maxEnergy;
                 energy.color = ui.Theme.energy;
-                Fill(energyFill, actor.energy, actor.maxEnergy, ui.Theme.energy);
+                Fill(energyFill, actor.energy, actor.maxEnergy, ui.EnergyFill, ui.Theme.energy);
             }
             if (enemy && !energyFill.gameObject.activeSelf)
             {
@@ -110,9 +111,10 @@ public sealed partial class PortraitBattleHud
             }
         }
 
-        static void Fill(Image meter, int value, int maximum, Color color)
+        static void Fill(Image meter, int value, int maximum, Sprite sprite, Color fallback)
         {
-            meter.color = color;
+            meter.sprite = sprite;
+            meter.color = sprite == null ? fallback : Color.white;
             meter.rectTransform.anchorMax = new Vector2(maximum <= 0 ? 0 : Mathf.Clamp01((float)value / maximum), 1);
         }
     }

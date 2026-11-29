@@ -131,7 +131,7 @@ public static class RpgUiPreview
                 window = (RectTransform)root.Find("Bramble village scenery/Village safe area");
                 window.GetComponent<RpgSafeWindow>().enabled = false;
                 window.anchorMin = new Vector2(.012f, .012f);
-                window.anchorMax = new Vector2(.988f, .988f);
+                window.anchorMax = new Vector2(.988f, 1);
             }
             else if (walking)
             {
@@ -139,7 +139,7 @@ public static class RpgUiPreview
                 var safe = root.GetComponentInChildren<RpgSafeWindow>();
                 safe.enabled = false;
                 window = safe.GetComponent<RectTransform>();
-                window.anchorMin = new Vector2(.035f, .14f); window.anchorMax = new Vector2(.965f, .855f);
+                window.anchorMin = new Vector2(.025f, .035f); window.anchorMax = new Vector2(.975f, 1);
                 window.offsetMin = window.offsetMax = Vector2.zero;
             }
             else
@@ -248,9 +248,9 @@ public static class RpgUiPreview
         var buttons = root.GetComponentsInChildren<Button>();
         if (root.Find("Travel party") != null)
             throw new InvalidOperationException("The main village must not display a party plate.");
-        if (buttons.Length != 10) throw new InvalidOperationException("Town should show five building targets, Walking and four destinations.");
+        if (buttons.Length != 12) throw new InvalidOperationException("Town should show seven building targets, Walking and four shortcuts.");
         var art = root.Find("Village viewport/Village panorama").GetComponent<Image>();
-        if (art.sprite == null || art.sprite.name != "BrambleVillagePixel")
+        if (art.sprite == null || art.sprite.name != "BrambleVillageTerrain")
             throw new InvalidOperationException("Bramble Village artwork is missing.");
         foreach (var button in buttons)
         {

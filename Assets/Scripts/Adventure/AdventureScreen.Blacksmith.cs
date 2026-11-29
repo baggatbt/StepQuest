@@ -35,17 +35,16 @@ namespace StepQuest.Adventure
                 ui.ApplyButton(button, RpgButtonKind.Secondary);
                 button.onClick.AddListener(() => open());
             }
-            var sprite = Image("Item icon", row.transform, icon);
-            sprite.preserveAspect = true;
-            sprite.enabled = icon != null;
-            sprite.raycastTarget = false;
-            Place(sprite.rectTransform, new Vector2(.03f, .16f), new Vector2(.18f, .84f));
-            var heading = ui.Body(row.transform, title, 23);
+            var slot = ui.Slot(row.transform, icon, 64);
+            ui.ApplyFrame(slot, ui.EquipmentWell);
+            slot.raycastTarget = false;
+            Place(slot.rectTransform, new Vector2(.025f, .13f), new Vector2(.184f, .87f));
+            var heading = ui.Body(row.transform, title, ui.Theme.bodySize);
             heading.color = tint ?? ui.Theme.light;
             heading.raycastTarget = false;
             heading.alignment = TextAlignmentOptions.MidlineLeft;
             Place(heading.rectTransform, new Vector2(.21f, .48f), new Vector2(.98f, .94f));
-            var description = ui.Body(row.transform, details, 19);
+            var description = ui.Body(row.transform, details, ui.Theme.secondarySize);
             description.color = ui.Theme.muted;
             description.raycastTarget = false;
             description.alignment = TextAlignmentOptions.MidlineLeft;

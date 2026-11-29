@@ -27,8 +27,13 @@ namespace StepQuest.Adventure
         public Sprite copperIcon;
         public Sprite handIcon, helmIcon, chestIcon, footIcon;
         [Tooltip("Logical dimensions use a 480-pixel-wide portrait layout.")]
-        public float bodySize = 22;
-        public float titleSize = 30;
+        public float titleSize = 34;
+        public float headingSize = 28;
+        public float buttonSize = 24;
+        public float buildingLabelSize = 26;
+        public float valueSize = 30;
+        public float bodySize = 24;
+        public float secondarySize = 21;
         public float spacing = 8;
     }
 }

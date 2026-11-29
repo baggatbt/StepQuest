@@ -1,14 +1,28 @@
 # StepQuest portrait UI
 
-The village, overworld, service menus, and battle scene share warm wood surfaces and beveled brass edges. Primary actions use bright gold, secondary actions use copper, and navigation uses parchment. Dark type pairs with the light buttons, and ivory type pairs with the wood and copper surfaces. Pixel lettering identifies locations and screen headings. A larger body font carries buttons, stats, and instructions. Existing terrain, buildings, sprites, and item art provide the illustrations.
+Oakhold LITE supplies the wood and iron frames, recessed slots, button states, and meter artwork for the village, overworld, service menus, and battle. Dark Ages supplies the aged parchment used in the hero profile. The runtime sprites and fonts live in `Assets/Resources/PixelUi`. The original packs remain in `Assets/UIRework`.
+
+`RpgUi` builds the reusable panels, titles, icon buttons, slots, and information rows. Reserve Righteous for screen titles, hero names, and major decorative headings. Use m5x7 for navigation, building names, statistics, counters, descriptions, and button labels, with Righteous as its glyph fallback. Both use point-filtered raster TextMeshPro atlases and regular weight with zero extra character spacing. Use the imported wood button for primary actions, iron for secondary actions, and distinct sprite states for focus, press, and disabled actions. Panel borders use authored sprite slices. Favor ivory type on recessed surfaces and keep rank badges and progress fills readable without relying on color alone.
+
+The shared type scale is defined in `RpgUiTheme` for the 480-unit portrait canvas.
+
+| Role | Size |
+| --- | --- |
+| Screen title | 34 |
+| Section heading | 28 |
+| Building label | 26 |
+| Button and navigation label | 24 |
+| Numerical value | 30 |
+| Body text | 24 |
+| Secondary information | 21 |
 
 ## Village and menus
 
-Bramble Village uses a point-filtered map with broad pixel clusters for the forest, creek, and five tappable buildings. Flat roof colors and square window lights separate the buildings at phone size. Copper ribbons with amber pointers identify each destination and stay attached to its building as the viewport crops the scenery. Footprints mark the step bank and entry costs. The coin marks gold balances, crafting costs, and map rewards. The village header, artwork, and bottom navigation share one safe area. Explore, Dungeons, Heroes, and Bag stay in reach below the artwork. The map keeps the next available location, regional progress, and selected encounter near the art. Its trails and scroll extent adapt to viewport changes.
+Bramble Village uses a point-filtered terrain slice from the supplied art. Seven ribbon controls sit over the buildings and portal. The ribbons fit their text and stay inside the visible artwork when tall screens crop the sides. Footprints mark the step bank and entry costs. The coin marks gold balances, crafting costs, and map rewards. The village and hero profile share a compact resource bar. Header controls align to the top safe-area edge, and a wood backdrop fills the area above them around cutouts. Explore, Dungeons, Heroes, and Bag stay in reach below the village artwork. The map keeps the next available location, regional progress, and selected encounter near the art. Its trails and scroll extent adapt to viewport changes.
 
-Service screens share a safe-area frame, pinned heading, scrollable content, and fixed return control. The party picker keeps its entry button visible while the player chooses heroes and packs supplies. The Blacksmith uses the same item-card language for recipes and owned gear, with a visible current tab and Common recipe stat previews.
+Service screens share a safe-area frame, pinned title plate, scrollable content, and fixed return control. The party picker keeps its entry button visible while the player chooses heroes and packs supplies. The roster, Bag, and Blacksmith use recessed portrait and item sockets. The Blacksmith keeps the current tab and Common recipe stats visible.
 
-Hero profiles put ATK, DEF, SPD, HP, and XP in a brass-edged walnut panel above the artwork and use a copper ribbon for the hero name. The original full-body sprite sits in a recessed frame between four parchment equipment sockets. Their rims show rarity, and enhanced items show their current rank. Tap Weapon, Head, Body, or Feet to see the equipped item and compatible gear. Skill icons use gold checks to show equipped choices. Tapping an icon opens a compact popup over the profile for the description, MP cost, cooldown, and equip action. Long descriptions scroll inside the popup, with its controls kept in reach.
+Hero profiles put ATK, DEF, and SPD in walnut stat cells above a copper name ribbon. The full-body sprite sits in a recessed frame between the four supported equipment slots. Equipped gear displays its rarity and enhancement rank. Green HP and amber XP meters sit beneath the display. The Skills button reveals an icon tray. Tapping an icon opens a persistent-profile popup for the description, MP cost, cooldown, and equip or unequip action. Long descriptions scroll inside the popup.
 
 ## Battle
 
@@ -20,4 +34,4 @@ Attack and block cues name the acting hero or the hero to defend. The same butto
 
 ## Preview and validation
 
-In Unity, **StepQuest → UI → Capture overworld previews** renders the map and encounter sheet at 1080×1920 and 720×1600. **Capture town previews** and **Capture walking guide previews** exercise the corresponding builders. The isolated Play Mode captures are in the validation project's \`Logs/PortraitUI\` folder.
+In Unity, **StepQuest → UI → Capture overworld previews** renders the map and encounter sheet at 1080×1920 and 720×1600. **Capture town previews** and **Capture walking guide previews** exercise the corresponding builders. The isolated Play Mode readability captures are under `Logs/SmithValidation/Logs/` in `UiReadabilityVillage`, `UiReadability`, and `UiReadabilityBattle`.
